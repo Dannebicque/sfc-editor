@@ -30,6 +30,8 @@ const ctaAttrs = (c: Content): string => `data-cta data-event="landing_try" data
 
 export function renderLanding(lang: Lang): string {
   const c = CONTENT[lang];
+  // La documentation n'existe qu'en français : la page anglaise l'annonce au navigateur.
+  const docsLink = (label: string): string => `<a href="/docs/"${lang === 'fr' ? '' : ' hreflang="fr"'}>${label}</a>`;
   const tryBtn = (cls: string): string => `<a class="btn ${cls}" href="/app/" ${ctaAttrs(c)}>${c.cta.try}</a>`;
   const w = c.plans.waitlist;
   const waitlist = (): string => `
@@ -61,7 +63,7 @@ export function renderLanding(lang: Lang): string {
       <span class="name">SFC Editor</span>
     </a>
     <nav aria-label="${lang === 'fr' ? 'Sections' : 'Sections'}" class="nav">
-      <a href="#features">${c.nav.features}</a><a href="#plans">${c.nav.plans}</a><a href="#faq">${c.nav.faq}</a>
+      <a href="#features">${c.nav.features}</a><a href="#plans">${c.nav.plans}</a><a href="#faq">${c.nav.faq}</a>${docsLink(c.nav.docs)}
     </nav>
     <a class="lang" href="${c.altPath}" hreflang="${lang === 'fr' ? 'en' : 'fr'}" lang="${lang === 'fr' ? 'en' : 'fr'}" title="${esc(c.langSwitch.title)}">${c.langSwitch.label}</a>
     ${tryBtn('primary small')}
@@ -118,7 +120,7 @@ export function renderLanding(lang: Lang): string {
 </main>
 <footer class="foot"><div class="wrap">
   <p>SFC Editor · ${c.footer.license}</p>
-  <nav aria-label="Legal"><a href="${c.legalPath}#mentions">${c.footer.legal}</a><a href="${c.legalPath}#privacy">${c.footer.privacy}</a><a href="${c.legalPath}#terms">${c.footer.terms}</a></nav>
+  <nav aria-label="${lang === 'fr' ? 'Documentation et mentions' : 'Documentation and legal'}">${docsLink(c.footer.docs)}<a href="${c.legalPath}#mentions">${c.footer.legal}</a><a href="${c.legalPath}#privacy">${c.footer.privacy}</a><a href="${c.legalPath}#terms">${c.footer.terms}</a></nav>
 </div></footer>`;
 }
 

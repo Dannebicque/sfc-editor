@@ -39,7 +39,8 @@ async function serveStatic(root: string, pathname: string): Promise<{ body: Buff
     } catch { return null; }
   };
   const hit = await tryFile(rel);
-  if (hit || extname(rel)) return hit;
+  // La documentation n'a pas de repli : une page absente est traitée par l'appelant.
+  if (hit || extname(rel) || /^\/docs\/./.test(rel)) return hit;
   // Repli des routes sans extension sur la page de leur section : l'éditeur (/app/…), la landing anglaise (/en/…), sinon la landing française.
   return tryFile(/^\/app(\/|$)/.test(rel) ? 'app/index.html' : /^\/en(\/|$)/.test(rel) ? 'en/index.html' : 'index.html');
 }
@@ -65,13 +66,15 @@ export function buildServer(o: ServerOptions): Server {
     try {
       const url = new URL(req.url ?? '/', 'http://x');
       const handler = route(url.pathname.replace(/\/+$/, '') || '/');
-      if (o.staticDir && (req.method === 'GET' || req.method === 'HEAD') && ['/app', '/en', '/legal', '/en/legal'].includes(url.pathname)) {
+      if (o.staticDir && (req.method === 'GET' || req.method === 'HEAD') && (['/app', '/en', '/legal', '/en/legal'].includes(url.pathname) || /^\/docs(\/[a-z0-9-]+)?$/.test(url.pathname))) {
         // Les liens relatifs de ces pages supposent la barre finale.
         res.writeHead(301, { Location: url.pathname + '/' + url.search }).end();
         return;
       }
       if (!handler || !url.pathname.startsWith('/api/')) {
         const file = o.staticDir && !url.pathname.startsWith('/api/') && (req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/ws/') ? await serveStatic(o.staticDir, url.pathname) : null;
+        // Page de documentation inconnue : retour au sommaire (la page d'accueil, servie ici, aurait des liens relatifs cassés).
+        if (!file && o.staticDir && req.method === 'GET' && /^\/docs\/.+\/$/.test(url.pathname)) { res.writeHead(302, { Location: '/docs/' }).end(); return; }
         if (file) { res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': file.cache, 'X-Content-Type-Options': 'nosniff' }).end(req.method === 'HEAD' ? undefined : file.body); return; }
         res.writeHead(404, { 'Content-Type': 'application/json' }).end('{"error":"not_found"}');
         return;
