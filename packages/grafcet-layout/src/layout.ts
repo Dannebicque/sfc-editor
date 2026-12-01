@@ -1,7 +1,7 @@
 import { exprDisplay, wrapExpr, type ExprSegment } from './expr';
 import { docOrder, indexOf, type Grafcet, type GraphIndex, type HLink, type Jump, type Node, type Seq } from '@grafcet/core';
 
-export const GEO = { stepW: 44, stepH: 40, transH: 40, tick: 9, actH: 26, actGap: 14, pad: 18, bar: 6, seqGap: 40, ov: 6, jumpH: 46, arrivalH: 28, xBox: 30, maxRecept: 300, maxAct: 240, recLine: 17 } as const;
+export const GEO = { stepW: 44, stepH: 40, transH: 40, tick: 9, actH: 26, actGap: 14, pad: 18, bar: 6, seqGap: 40, ov: 6, jumpH: 46, arrivalH: 28, sideArrivalH: 40, sideArrivalDx: 40, xBox: 30, maxRecept: 300, maxAct: 240, recLine: 17 } as const;
 
 /** Mesure de la largeur d'un texte en pixels (fournie par le moteur de rendu). */
 export type TextWidth = (s: string) => number;
@@ -11,9 +11,9 @@ export interface Line { x1: number; y1: number; x2: number; y2: number }
 export type ActionMark = 'event' | 'activation' | 'deactivation';
 export interface ActionView { i: number; x: number; y: number; /** Hauteur de la ligne d'action (plusieurs lignes de texte si le texte est long). */ h: number; condLines: ExprSegment[][]; labLines: ExprSegment[][]; condW: number; labW: number; cond: string; text: string; cell: boolean; mark: ActionMark | null; markCell: 'cond' | 'label'; labPad: number }
 interface BoxBase { id: string; x: number; y: number; l: number; r: number; h: number }
-/** `arrivals` : numéros des étapes d'où part un renvoi vers cet élément (affichés au-dessus, avec une flèche entrante). */
-export interface StepView extends BoxBase { kind: 'step'; num: string; w: number; macro: boolean; task: boolean; role: 'entry' | 'exit' | null; name: string; initial: boolean; acts: ActionView[]; arrivals: string[]; ay: number }
-export interface TransView extends BoxBase { kind: 'trans'; num: number; recept: string; /** Réceptivité coupée en lignes (barres de négation comprises). */ lines: ExprSegment[][]; /** Commentaire, à droite de la réceptivité (abscisse relative `commentDx`). */ commentLines: ExprSegment[][]; commentDx: number; arrivals: string[]; ay: number; acts: ActionView[] }
+/** `arrivals` : numéros des étapes d'où part un renvoi vers cet élément ; affichés avec une flèche entrante à l'abscisse `arrX` : au-dessus de l'élément, ou à côté du trait qui l'alimente déjà. */
+export interface StepView extends BoxBase { kind: 'step'; num: string; w: number; macro: boolean; task: boolean; role: 'entry' | 'exit' | null; name: string; initial: boolean; acts: ActionView[]; arrivals: string[]; arrX: number; ay: number }
+export interface TransView extends BoxBase { kind: 'trans'; num: number; recept: string; /** Réceptivité coupée en lignes (barres de négation comprises). */ lines: ExprSegment[][]; /** Commentaire, à droite de la réceptivité (abscisse relative `commentDx`). */ commentLines: ExprSegment[][]; commentDx: number; arrivals: string[]; arrX: number; ay: number; acts: ActionView[] }
 /** `line` : renvoi tracé comme un trait continu vers la séquence cible (pas de flèche ni d'étiquette). */
 export interface JumpView extends BoxBase { kind: 'jump'; label: string; broken: boolean; line?: boolean }
 /** Barre d'un lien : une ligne pour un lien OU, deux pour un lien ET. `open` : lien sans séquence amont (divergence) ou aval (convergence). */
@@ -88,8 +88,14 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     arrivalsOf.set(j.to, a);
   }
   const arrivals = (id: string): string[] => arrivalsOf.get(id) ?? [];
-  const arrTop = (id: string): number => (arrivals(id).length ? GEO.arrivalH : 0);
-  const arrHalf = (id: string): number => (arrivals(id).length ? tw(arrivals(id).join(', ')) / 2 + 4 : 0);
+  /** Un trait arrive-t-il déjà par le haut (élément précédent, barre ou renvoi continu) ? */
+  const fed = (id: string): boolean => { const p = ix.node.get(id); return !!p && (p.idx > 0 || ix.startUse.has(p.seq.id) || contTo.has(p.seq.id)); };
+  const labelHalf = (id: string): number => tw(arrivals(id).join(', ')) / 2 + 4;
+  /** Décalage (vers la gauche) d'un renvoi entrant qui rejoint un trait existant ; 0 : il arrive par le haut. */
+  const arrDx = (id: string): number => (arrivals(id).length && fed(id) ? Math.max(GEO.sideArrivalDx, labelHalf(id) + 12) : 0);
+  const arrTop = (id: string): number => (!arrivals(id).length ? 0 : arrDx(id) ? GEO.sideArrivalH : GEO.arrivalH);
+  const arrLeft = (id: string): number => (arrivals(id).length ? arrDx(id) + labelHalf(id) : 0);
+  const arrRight = (id: string): number => (arrivals(id).length && !arrDx(id) ? labelHalf(id) : 0);
 
   const actText = (a: { kind: string; label: string }) => a.label || '?';
   const MARK_W = 16;
@@ -164,15 +170,15 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     if (it.kind === 'step') {
       const ag = actGeom(it), nameW = it.name ? tw(it.name) + 10 : 0;
       m = {
-        l: Math.max(sw(it) / 2 + nameW, arrHalf(it.id)), r: Math.max(sw(it) / 2 + (ag ? GEO.actGap + ag.w : 0), arrHalf(it.id)),
+        l: Math.max(sw(it) / 2 + nameW, arrLeft(it.id)), r: Math.max(sw(it) / 2 + (ag ? GEO.actGap + ag.w : 0), arrRight(it.id)),
         h: arrTop(it.id) + Math.max(GEO.stepH, (ag?.total ?? 0) + 10), ag,
       };
     } else {
       const ag = actGeom(it, true);
       m = {
-        l: Math.max(GEO.tick + 8 + tw('(' + it.num + ')'), arrHalf(it.id)),
+        l: Math.max(GEO.tick + 8 + tw('(' + it.num + ')'), arrLeft(it.id)),
         // L'équation d'abord, puis les actions juste en dessous (alignées sur son début).
-        r: Math.max(GEO.tick + 8 + Math.max(recOf(it).w + comOf(it).w, ag ? ag.w : 0), arrHalf(it.id)),
+        r: Math.max(GEO.tick + 8 + Math.max(recOf(it).w + comOf(it).w, ag ? ag.w : 0), arrRight(it.id)),
         h: arrTop(it.id) + Math.max(GEO.transH, eqBottom(it) + (ag ? 6 + ag.total + 8 : 0)), ag,
       };
     }
@@ -384,7 +390,13 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     const m0 = mNode(it);
     const topPad = arrTop(it.id);
     const ay = y;
-    if (topPad) { L(cx, y + 13, cx, y + topPad); y += topPad; }
+    const dx = arrDx(it.id), arrX = cx - dx;
+    if (dx) {
+      // Le trait existant reste continu ; le renvoi descend à côté puis le rejoint.
+      const join = y + topPad - 10;
+      L(cx, y, cx, y + topPad); L(arrX, y + 22, arrX, join); L(arrX, join, cx, join);
+      y += topPad;
+    } else if (topPad) { L(cx, y + 13, cx, y + topPad); y += topPad; }
     const m = topPad ? { ...m0, h: m0.h - topPad } : m0;
     if (it.kind === 'step') {
       const acts: ActionView[] = [];
@@ -395,7 +407,7 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
         L(cx + sw(it) / 2, y + 20, ax + (acts[0]!.cell ? 0 : m.ag.condW), y + 20);
       }
       if (m.h > GEO.stepH) L(cx, y + GEO.stepH, cx, y + m.h);
-      views.push({ kind: 'step', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, w: sw(it), macro: it.expansion !== undefined, task: !!it.task, role: it.role ?? null, name: it.name, initial: it.initial, acts, arrivals: arrivals(it.id), ay });
+      views.push({ kind: 'step', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, w: sw(it), macro: it.expansion !== undefined, task: !!it.task, role: it.role ?? null, name: it.name, initial: it.initial, acts, arrivals: arrivals(it.id), arrX, ay });
       focus.push({ id: it.id, x: cx, y: y + 20, slot: { x: cx, y: y + GEO.stepH + 11 }, slotBefore: { x: cx, y: y - 11 } });
     } else {
       L(cx, y, cx, y + m.h);
@@ -409,7 +421,7 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
         L(tx, y + 20, tx, ly);
         L(tx, ly, ax + (acts[0]!.cell ? 0 : m.ag.condW), ly);
       }
-      views.push({ kind: 'trans', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, recept: it.recept, lines: recOf(it).lines, commentLines: comOf(it).lines, commentDx: comOf(it).dx, arrivals: arrivals(it.id), ay, acts });
+      views.push({ kind: 'trans', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, recept: it.recept, lines: recOf(it).lines, commentLines: comOf(it).lines, commentDx: comOf(it).dx, arrivals: arrivals(it.id), arrX, ay, acts });
       focus.push({ id: it.id, x: cx, y: y + 20, slot: { x: cx, y: y + 31 }, slotBefore: { x: cx, y: y - 11 } });
     }
   }

@@ -57,8 +57,8 @@ function actions(acts: ActionView[]): string {
 }
 
 const arrow = (x: number, y: number): string => poly(`${n(x - 5)},${n(y)} ${n(x + 5)},${n(y)} ${n(x)},${n(y + 9)}`);
-const arrivals = (v: { x: number; ay: number; arrivals: string[] }): string =>
-  v.arrivals.length ? text(v.x, v.ay + 11, v.arrivals.join(', '), { anchor: 'middle', size: 12, weight: 500 }) + arrow(v.x, v.ay + 13) : '';
+const arrivals = (v: { arrX: number; ay: number; arrivals: string[] }): string =>
+  v.arrivals.length ? text(v.arrX, v.ay + 11, v.arrivals.join(', '), { anchor: 'middle', size: 12, weight: 500 }) + arrow(v.arrX, v.ay + 13) : '';
 
 function view(v: View): string {
   switch (v.kind) {
