@@ -268,3 +268,25 @@ describe('lien des actions d\'une transition', () => {
     expect(L.lines.some((l) => l.x1 === v.x && l.x2 > v.x && l.y1 === l.y2 && l.y1 > v.y + 24)).toBe(false); // aucun trait horizontal issu de l'axe
   });
 });
+
+describe('renvoi entrant', () => {
+  const g = {
+    id: 'g', name: 'G', nextStep: 3, nextTrans: 3, links: [],
+    seqs: [{ id: 'q', items: [
+      { id: 'a', kind: 'step', num: '1', name: '', initial: true, actions: [] }, { id: 't', kind: 'trans', num: 1, recept: 'a' },
+      { id: 'b', kind: 'step', num: '2', name: '', initial: false, actions: [] }, { id: 'u', kind: 'trans', num: 2, recept: 'b' },
+    ] }],
+  } as const;
+  const stepView = (to: string, id: string) => {
+    const lay = layoutGrafcet({ ...g, jumps: [{ id: 'j', from: 'q', to }] } as never, (s) => s.length * 8);
+    return lay.views.flatMap((v) => (v.kind === 'step' && v.id === id ? [v] : []))[0]!;
+  };
+  it('se place à côté quand un trait alimente déjà la cible', () => {
+    const v = stepView('b', 'b');
+    expect(v.arrX).toBeLessThan(v.x);
+  });
+  it('reste au-dessus quand rien n’arrive par le haut', () => {
+    const v = stepView('a', 'a');
+    expect(v.arrX).toBe(v.x);
+  });
+});
