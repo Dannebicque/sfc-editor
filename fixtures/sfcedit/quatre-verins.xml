@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+	<grafcet type="normal" owner="" name="Grafcet" comment="">
+		<sequence id="1">
+			<transition>
+				<condition>p1.r1</condition>
+			</transition>
+			<step type="task" name="XT1">
+				<action type="normal">
+					<text>T1</text>
+				</action>
+			</step>
+			<transition>
+				<condition>XFT1</condition>
+			</transition>
+		</sequence>
+		<sequence id="2">
+			<step type="normal" name="X15" />
+		</sequence>
+		<sequence id="3">
+			<step type="normal" name="X14" />
+		</sequence>
+		<sequence id="4">
+			<transition>
+				<condition>p2.r2</condition>
+			</transition>
+			<step type="task" name="XT2">
+				<action type="normal">
+					<text>T2</text>
+				</action>
+			</step>
+			<transition>
+				<condition>XFT2</condition>
+			</transition>
+		</sequence>
+		<sequence id="5">
+			<transition>
+				<condition>p4.r4</condition>
+			</transition>
+			<step type="task" name="XT4">
+				<action type="normal">
+					<text>T4</text>
+				</action>
+			</step>
+			<transition>
+				<condition>XFT4</condition>
+			</transition>
+		</sequence>
+		<sequence id="6">
+			<transition>
+				<condition>p3.r3</condition>
+			</transition>
+			<step type="task" name="XT3">
+				<action type="normal">
+					<text>T3</text>
+				</action>
+			</step>
+			<transition>
+				<condition>XFT3</condition>
+			</transition>
+		</sequence>
+		<sequence id="7" />
+		<sequence id="8" />
+		<sequence id="9">
+			<step type="initial" name="X16" />
+		</sequence>
+		<sequence id="10">
+			<step type="normal" name="X17" />
+		</sequence>
+		<sequence id="11">
+			<step type="initial" name="X18" />
+		</sequence>
+		<sequence id="12" />
+		<sequence id="13">
+			<step type="normal" name="X19" />
+		</sequence>
+		<sequence id="14" />
+		<sequence id="15">
+			<step type="initial" name="X13" />
+		</sequence>
+		<sequence id="16">
+			<step type="initial" name="X0" />
+		</sequence>
+		<hlink type="conv and" seqid="1">
+			<node seqid="16" />
+			<node seqid="15" />
+		</hlink>
+		<hlink type="div and" seqid="1">
+			<node seqid="3" />
+			<node seqid="2" />
+		</hlink>
+		<hlink type="conv and" seqid="4">
+			<node seqid="10" />
+			<node seqid="3" />
+		</hlink>
+		<hlink type="conv and" seqid="5">
+			<node seqid="2" />
+			<node seqid="9" />
+		</hlink>
+		<hlink type="conv and" seqid="6">
+			<node seqid="11" />
+			<node seqid="13" />
+		</hlink>
+		<hlink type="div and" seqid="6">
+			<node seqid="7" />
+			<node seqid="8" />
+		</hlink>
+		<hlink type="div and" seqid="4">
+			<node seqid="12" />
+			<node seqid="11" />
+		</hlink>
+		<hlink type="div and" seqid="5">
+			<node seqid="13" />
+			<node seqid="14" />
+		</hlink>
+		<jump seqid_from="8" seqid_to="9" />
+		<jump seqid_from="7" seqid_to="10" />
+		<jump seqid_from="14" seqid_to="15" />
+		<jump seqid_from="12" seqid_to="16" />
+	</grafcet>
+	<grafcet type="normal" owner="" name="GT1" comment="">
+		<sequence id="1">
+			<step type="initial" name="X1" />
+			<transition>
+				<condition>XT1</condition>
+			</transition>
+			<step type="normal" name="X2">
+				<action type="normal">
+					<text>V1</text>
+				</action>
+			</step>
+			<transition>
+				<condition>s1.p2</condition>
+			</transition>
+			<step type="normal" name="X3" />
+			<transition>
+				<condition>r1.p2</condition>
+			</transition>
+			<step type="normal" name="XFT1" />
+			<transition>
+				<condition>1</condition>
+			</transition>
+		</sequence>
+		<jump seqid_from="1" seqid_to="1" />
+	</grafcet>
+	<grafcet type="normal" owner="" name="GT2" comment="">
+		<sequence id="1">
+			<step type="initial" name="X4" />
+			<transition>
+				<condition>XT2</condition>
+			</transition>
+			<step type="normal" name="X5">
+				<action type="normal">
+					<text>V2</text>
+				</action>
+			</step>
+			<transition>
+				<condition>s2.p3</condition>
+			</transition>
+			<step type="normal" name="X6" />
+			<transition>
+				<condition>r2.p3</condition>
+			</transition>
+			<step type="normal" name="XFT2" />
+			<transition>
+				<condition>1</condition>
+			</transition>
+		</sequence>
+		<jump seqid_from="1" seqid_to="1" />
+	</grafcet>
+	<grafcet type="normal" owner="" name="GT3" comment="">
+		<sequence id="1">
+			<step type="initial" name="X7" />
+			<transition>
+				<condition>XT3</condition>
+			</transition>
+			<step type="normal" name="X8">
+				<action type="normal">
+					<text>V3</text>
+				</action>
+			</step>
+			<transition>
+				<condition>s3.p4</condition>
+			</transition>
+			<step type="normal" name="X9" />
+			<transition>
+				<condition>r3.p4</condition>
+			</transition>
+			<step type="normal" name="XFT3" />
+			<transition>
+				<condition>1</condition>
+			</transition>
+		</sequence>
+		<jump seqid_from="1" seqid_to="1" />
+	</grafcet>
+	<grafcet type="normal" owner="" name="GT4" comment="">
+		<sequence id="1">
+			<step type="initial" name="X10" />
+			<transition>
+				<condition>XT4</condition>
+			</transition>
+			<step type="normal" name="X11">
+				<action type="normal">
+					<text>V4</text>
+				</action>
+			</step>
+			<transition>
+				<condition>s4.p1</condition>
+			</transition>
+			<step type="normal" name="X12" />
+			<transition>
+				<condition>r4.p1</condition>
+			</transition>
+			<step type="normal" name="XFT4" />
+			<transition>
+				<condition>1</condition>
+			</transition>
+		</sequence>
+		<jump seqid_from="1" seqid_to="1" />
+	</grafcet>
+</project>
