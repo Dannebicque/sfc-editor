@@ -283,7 +283,14 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     shift(s, at - x.get(s.id)!);
     cursor = at + e.r + GEO.seqGap;
   };
-  for (const s of roots) placeRoot(s);
+  // Les entrées libres d'une même convergence sont rangées dans l'ordre des branches du lien, pas dans celui du document.
+  const rank = (s: Seq): number => { const e = ix.endUse.get(s.id); return e && 'link' in e && e.role === 'node' && e.link.kind === 'conv' ? e.link.nodes.indexOf(s.id) : -1; };
+  const linkOf = (s: Seq): string | null => { const e = ix.endUse.get(s.id); return e && 'link' in e && e.role === 'node' && e.link.kind === 'conv' ? e.link.id : null; };
+  for (const s of roots) {
+    const lk = linkOf(s);
+    if (!lk) placeRoot(s);
+    else roots.filter((r) => linkOf(r) === lk).sort((a, b) => rank(a) - rank(b)).forEach(placeRoot);
+  }
   // Cible d'un renvoi tracé en trait continu : alignée sous sa source.
   const placeCont = (): boolean => {
     let any = false;
@@ -306,6 +313,8 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
       let at: number | null = null;
       for (let k = i - 1; k >= 0 && at === null; k--) { const p = ix.seq.get(lk.nodes[k]!)!; if (x.has(p.id)) at = x.get(p.id)! + seqM.get(p.id)!.r + GEO.seqGap + m.l; }
       for (let k = i + 1; k < lk.nodes.length && at === null; k++) { const p = ix.seq.get(lk.nodes[k]!)!; if (x.has(p.id)) at = x.get(p.id)! - seqM.get(p.id)!.l - GEO.seqGap - m.r; }
+      // Voisines pas encore placées (elles dépendent d'une convergence amont) : on attend le tour suivant.
+      if (at === null && round < 5) continue;
       tree(s, at ?? cursor);
       shift(s, (at ?? cursor) - x.get(s.id)!);
     }
@@ -332,6 +341,13 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
   /* ---- résolution des chevauchements (poussée vers la droite) puis recentrage des séquences portant une divergence ---- */
   const y0 = (s: Seq) => topOf(s) - 4, y1 = (s: Seq) => bottom(s) + 4;
   const byX = () => [...seqs].sort((a, b) => x.get(a.id)! - x.get(b.id)! || seqs.indexOf(a) - seqs.indexOf(b));
+  // Un aval de convergence reste centré sous ses branches : pour l'écarter, ce sont elles qu'il faut pousser.
+  const push = (s: Seq, dx: number, seen = new Set<string>()): void => {
+    const su = ix.startUse.get(s.id);
+    if (su?.role !== 'base') { shift(s, dx, seen); return; }
+    shift(s, dx, seen);
+    for (const n of su.link.nodes) if (!seen.has(n)) push(ix.seq.get(n)!, dx, seen);
+  };
   for (let pass = 0; pass < 8; pass++) {
     const order = byX();
     for (let i = 0; i < order.length; i++) {
@@ -344,7 +360,7 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
         min = Math.max(min, x.get(s.id)! + seqM.get(s.id)!.r + GEO.seqGap + mt.l);
       }
       // Une séquence qui porte une divergence entraîne son arbre : sinon le recentrage ci-dessous la ramènerait sur place.
-      if (x.get(t.id)! < min) shift(t, min - x.get(t.id)!);
+      if (x.get(t.id)! < min) push(t, min - x.get(t.id)!);
     }
     // recentrage : base de divergence au milieu de ses branches, aval de convergence au milieu de ses branches
     for (const s of seqs) {
