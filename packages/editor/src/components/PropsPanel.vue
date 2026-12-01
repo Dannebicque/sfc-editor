@@ -109,6 +109,11 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
         <button v-for="t in tokens" :key="t.v" class="chip" :title="t.t" @click="ui.addToken(t.v)">{{ t.v.trim() }}</button>
       </div>
       <p class="hint">{{ T('syntax') }} <code class="mono">.</code> {{ T('s_and') }}, <code class="mono">+</code> {{ T('s_or') }}, <code class="mono">/a</code> {{ T('s_not') }}, <code class="mono">↑a</code> {{ T('s_rise') }}, <code class="mono">X3</code> {{ T('s_step') }}, <code class="mono">t1/X2/3s</code> {{ T('s_delay') }}.</p>
+      <div class="field">
+        <label for="f-com">{{ T('f_comment') }}</label>
+        <AutoText id="f-com" autocomplete="off" aria-describedby="com-help" :model-value="selItem.comment ?? ''" @update:model-value="(v: string) => ui.setField('comment', v, true)" />
+        <p id="com-help" class="hint">{{ T('comment_help') }}</p>
+      </div>
       <h3>{{ T('h_trans_actions') }}</h3>
       <p class="hint">{{ T('trans_act_help') }}</p>
       <ul v-if="selItem.actions?.length" class="acts">

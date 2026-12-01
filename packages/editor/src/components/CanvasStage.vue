@@ -71,6 +71,7 @@ const keyList = computed(() => (['step', 'trans', 'or', 'and', 'jump', 'link'] a
               <line class="tick" :x1="v.x - 9" :x2="v.x + 9" :y1="v.y + 20" :y2="v.y + 20" />
               <text class="tnum" :x="v.x - 17" :y="v.y + 24" text-anchor="end">({{ v.num }})</text>
               <text class="rec" :class="{ empty: !v.recept }" :x="v.x + 17" :y="v.y + 24"><tspan v-for="(ln, li) in v.lines" :key="li" :x="v.x + 17" :dy="li ? GEO.recLine : 0"><tspan v-for="(s, k) in ln" :key="k" :class="{ over: s.over }">{{ s.t }}</tspan></tspan></text>
+              <text v-if="v.commentLines.length" class="rec-com" :x="v.x + v.commentDx" :y="v.y + 24"><tspan v-for="(ln, li) in v.commentLines" :key="li" :x="v.x + v.commentDx" :dy="li ? GEO.recLine : 0"><tspan v-for="(s, k) in ln" :key="k" :class="{ over: s.over }">{{ s.t }}</tspan></tspan></text>
               <g v-for="a in v.acts" :key="a.i">
                 <rect v-if="a.cell" class="act-box act-cond" :x="a.x" :y="a.y" :width="a.condW" :height="a.h" />
                 <text v-if="a.cell" class="act-txt act-cond-txt" :x="condX(a)" :y="a.y + ACT_BASE" text-anchor="middle"><tspan v-for="(ln, li) in a.condLines" :key="li" :x="condX(a)" :dy="li ? GEO.recLine : 0"><tspan v-for="(s, k) in ln" :key="k" :class="{ over: s.over }">{{ s.t }}</tspan></tspan></text>

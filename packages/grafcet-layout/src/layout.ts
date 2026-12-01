@@ -13,7 +13,7 @@ export interface ActionView { i: number; x: number; y: number; /** Hauteur de la
 interface BoxBase { id: string; x: number; y: number; l: number; r: number; h: number }
 /** `arrivals` : numéros des étapes d'où part un renvoi vers cet élément (affichés au-dessus, avec une flèche entrante). */
 export interface StepView extends BoxBase { kind: 'step'; num: string; w: number; macro: boolean; task: boolean; role: 'entry' | 'exit' | null; name: string; initial: boolean; acts: ActionView[]; arrivals: string[]; ay: number }
-export interface TransView extends BoxBase { kind: 'trans'; num: number; recept: string; /** Réceptivité coupée en lignes (barres de négation comprises). */ lines: ExprSegment[][]; arrivals: string[]; ay: number; acts: ActionView[] }
+export interface TransView extends BoxBase { kind: 'trans'; num: number; recept: string; /** Réceptivité coupée en lignes (barres de négation comprises). */ lines: ExprSegment[][]; /** Commentaire, à droite de la réceptivité (abscisse relative `commentDx`). */ commentLines: ExprSegment[][]; commentDx: number; arrivals: string[]; ay: number; acts: ActionView[] }
 /** `line` : renvoi tracé comme un trait continu vers la séquence cible (pas de flèche ni d'étiquette). */
 export interface JumpView extends BoxBase { kind: 'jump'; label: string; broken: boolean; line?: boolean }
 /** Barre d'un lien : une ligne pour un lien OU, deux pour un lien ET. `open` : lien sans séquence amont (divergence) ou aval (convergence). */
@@ -145,8 +145,15 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     return r;
   };
 
+  /** Commentaire d'une transition : à droite de la réceptivité, sur la même ligne. */
+  const comOf = (it: Extract<Node, { kind: 'trans' }>): { lines: ExprSegment[][]; dx: number; w: number } => {
+    const lines = it.comment?.trim() ? wrapExpr(it.comment, tw, GEO.maxRecept) : [];
+    const dx = GEO.tick + 8 + recOf(it).w + 14;
+    return { lines, dx, w: lines.length ? 14 + lineW(lines) : 0 };
+  };
+
   /** Bas de l'équation d'une transition (ordonnée relative). */
-  const eqBottom = (it: Extract<Node, { kind: 'trans' }>): number => 24 + (recOf(it).lines.length - 1) * GEO.recLine + 8;
+  const eqBottom = (it: Extract<Node, { kind: 'trans' }>): number => 24 + (Math.max(recOf(it).lines.length, comOf(it).lines.length) - 1) * GEO.recLine + 8;
 
   /* ---- mesures ---- */
   const memo = new Map<string, Measure>();
@@ -165,7 +172,7 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
       m = {
         l: Math.max(GEO.tick + 8 + tw('(' + it.num + ')'), arrHalf(it.id)),
         // L'équation d'abord, puis les actions juste en dessous (alignées sur son début).
-        r: Math.max(GEO.tick + 8 + Math.max(recOf(it).w, ag ? ag.w : 0), arrHalf(it.id)),
+        r: Math.max(GEO.tick + 8 + Math.max(recOf(it).w + comOf(it).w, ag ? ag.w : 0), arrHalf(it.id)),
         h: arrTop(it.id) + Math.max(GEO.transH, eqBottom(it) + (ag ? 6 + ag.total + 8 : 0)), ag,
       };
     }
@@ -402,7 +409,7 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
         L(tx, y + 20, tx, ly);
         L(tx, ly, ax + (acts[0]!.cell ? 0 : m.ag.condW), ly);
       }
-      views.push({ kind: 'trans', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, recept: it.recept, lines: recOf(it).lines, arrivals: arrivals(it.id), ay, acts });
+      views.push({ kind: 'trans', id: it.id, x: cx, y, l: m.l, r: m.r, h: m.h, num: it.num, recept: it.recept, lines: recOf(it).lines, commentLines: comOf(it).lines, commentDx: comOf(it).dx, arrivals: arrivals(it.id), ay, acts });
       focus.push({ id: it.id, x: cx, y: y + 20, slot: { x: cx, y: y + 31 }, slotBefore: { x: cx, y: y - 11 } });
     }
   }

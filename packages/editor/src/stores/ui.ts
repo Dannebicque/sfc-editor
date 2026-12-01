@@ -475,6 +475,25 @@ export const useUiStore = defineStore('ui', () => {
   const exportReport = computed(() =>
     dataView.value === 'sfcedit' ? toLines(exportSfcEditXml(exportable.value).report.entries)
     : dataView.value === 'plcopen' ? toLines(exportPlcopenXml(exportable.value).report.entries) : []);
+  /** Un résultat ne vaut que pour l'action qui l'a produit : effacé à la fermeture ou au changement d'onglet. */
+  function clearDataMessages(): void {
+    importMsg.text = ''; importMsg.cls = ''; importReport.value = [];
+    copyMsg.text = ''; copyMsg.cls = '';
+  }
+  watch(dataDialog, clearDataMessages);
+  /** Synthèse de ce qui vient d'être importé. */
+  function importDone(grafcets: Grafcet[]): void {
+    const nodes = grafcets.flatMap(nodesOf);
+    const what = [
+      T('n_grafcets', { n: grafcets.length }),
+      T('n_steps', { n: nodes.filter((i) => i.kind === 'step').length }),
+      T('n_trans', { n: nodes.filter((i) => i.kind === 'trans').length }),
+    ].join(', ');
+    const toCheck = importReport.value.filter((r) => r.level !== 'info').length;
+    importMsg.text = T('imp_ok', { what }) + (toCheck ? ' ' + T('imp_check', { n: toCheck }) : '');
+    importMsg.cls = toCheck ? 'warn' : 'ok';
+    importText.value = '';
+  }
   function copyData(): void {
     const done = (ok: boolean) => { copyMsg.text = ok ? T('copied') : T('copy_fail'); copyMsg.cls = ok ? 'ok' : 'err'; };
     try { navigator.clipboard.writeText(dataText.value).then(() => done(true), () => done(false)); } catch { done(false); }
@@ -502,9 +521,9 @@ export const useUiStore = defineStore('ui', () => {
     saveAs(new Blob([exportPlcopenXml(exportable.value).output], { type: 'application/xml' }), fileBase() + '.plcopen.xml');
   }
   function applyImport(fileName?: string): void {
-    importReport.value = [];
+    clearDataMessages();
     try {
-      let next, activeId: string;
+      let next, activeId: string, added = false;
       if (looksLikePlcopenXml(importText.value)) {
         const r = importPlcopenXml(importText.value, { projectName: (fileName ?? '').replace(/\.[^.]+$/, '') || undefined });
         commitImport(r.model, r.report.entries);
@@ -516,7 +535,7 @@ export const useUiStore = defineStore('ui', () => {
         importReport.value = toLines(r.report.entries);
         project.replaceProject(r.model, { enforce: true });
         openG(r.model.grafcets[0]!.id);
-        importMsg.text = T('imp_ok'); importMsg.cls = 'ok'; importText.value = '';
+        importDone(r.model.grafcets);
         return;
       }
       const isNative = (() => { try { return JSON.parse(importText.value)?.format === FORMAT_ID; } catch { return false; } })();
@@ -526,10 +545,12 @@ export const useUiStore = defineStore('ui', () => {
       } else {
         const r = importJson(importText.value, projectRef.value, { grafcetName: T('g_imported'), projectName: T('p_imported') }).model;
         next = r.project; activeId = r.activeId;
+        // Un GRAFCET seul s'ajoute au projet : la synthèse ne compte que lui.
+        added = !Array.isArray(JSON.parse(importText.value).grafcets);
       }
       project.replaceProject(next, { enforce: true });
       openG(activeId);
-      importMsg.text = T('imp_ok'); importMsg.cls = 'ok'; importText.value = '';
+      importDone(added ? next.grafcets.filter((g) => g.id === activeId) : next.grafcets);
     } catch (e) {
       const m = e instanceof ImportError ? renderMessage(e.info) : String((e as Error).message ?? e);
       importMsg.text = T('imp_fail', { m }); importMsg.cls = 'err';
@@ -570,10 +591,11 @@ export const useUiStore = defineStore('ui', () => {
   }
   /** Remplace le projet par un modèle déjà validé et affiche le résultat. */
   function commitImport(model: ReturnType<typeof importArchive>['model'], entries: ReportEntry[] = []): void {
+    clearDataMessages();
     importReport.value = toLines(entries);
     project.replaceProject(model, { enforce: true });
     openG(model.grafcets[0]!.id);
-    importMsg.text = T('imp_ok'); importMsg.cls = 'ok'; importText.value = '';
+    importDone(model.grafcets);
   }
   function failImport(e: unknown): void {
     const m = e instanceof ImportError ? renderMessage(e.info) : String((e as Error).message ?? e);
@@ -597,8 +619,8 @@ export const useUiStore = defineStore('ui', () => {
         const w = await (await dir.getFileHandle(file, { create: true })).createWritable();
         await w.write(f.text); await w.close();
       }
-      importMsg.text = T('folder_saved'); importMsg.cls = 'ok';
-    } catch (e) { if ((e as Error).name !== 'AbortError') failImport(e); }
+      copyMsg.text = T('folder_saved'); copyMsg.cls = 'ok';
+    } catch (e) { if ((e as Error).name !== 'AbortError') { copyMsg.text = String((e as Error).message ?? e); copyMsg.cls = 'err'; } }
   }
   async function openFolder(): Promise<void> {
     try {
