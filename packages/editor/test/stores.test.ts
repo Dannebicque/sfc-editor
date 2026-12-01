@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'; import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { checkGraph, nodesOf, seqContaining } from '@grafcet/core';
 import { applyLang } from '../src/i18n';
@@ -219,5 +221,20 @@ describe('macro-étapes', () => {
     expect(project.issues.map((i) => i.key)).not.toContain('v_expansion_entry');
     project.undo();
     expect(project.project.grafcets).toHaveLength(n);
+  });
+});
+
+describe('résultat d’un import', () => {
+  it('résume ce qui est importé, puis s’efface quand la fenêtre est refermée', async () => {
+    const ui = useUiStore();
+    ui.dataDialog = 'import';
+    await nextTick();
+    ui.importText = readFileSync(resolve(import.meta.dirname, '../../../fixtures/sfcedit/quatre-verins.xml'), 'utf8');
+    ui.applyImport('quatre-verins.xml');
+    expect(ui.importMsg.text).toContain('Import réussi : 5 GRAFCET, 28 étapes, 24 transitions.');
+    ui.dataDialog = null;
+    await nextTick();
+    expect(ui.importMsg.text).toBe('');
+    expect(ui.importReport).toEqual([]);
   });
 });

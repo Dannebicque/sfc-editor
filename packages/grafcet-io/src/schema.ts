@@ -14,7 +14,7 @@ const StepSchema = z.object({
   name: z.string(), initial: z.boolean(), actions: z.array(ActionSchema),
   expansion: z.string().nullable().optional(), role: z.enum(['entry', 'exit']).optional(), task: z.boolean().optional(),
 });
-const TransSchema = z.object({ id: z.string().min(1), kind: z.literal('trans'), num: z.number().int().min(0), recept: z.string(), actions: z.array(ActionSchema).optional() });
+const TransSchema = z.object({ id: z.string().min(1), kind: z.literal('trans'), num: z.number().int().min(0), recept: z.string(), actions: z.array(ActionSchema).optional(), comment: z.string().optional() });
 const NodeSchema = z.union([StepSchema, TransSchema]);
 
 export const SeqSchema = z.object({ id: z.string().min(1), items: z.array(NodeSchema) });

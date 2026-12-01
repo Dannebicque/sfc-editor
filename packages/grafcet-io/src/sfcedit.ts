@@ -75,7 +75,9 @@ function importGrafcet(P: Project, gx: XNode, report: ReportEntry[], index: numb
         const cond = elements(c, 'condition')[0];
         // Actions liées à la transition (exécutées à son franchissement) : type « sur événement » dans le modèle.
         const tActs = elements(c, 'action').map((a) => ({ ...importAction(a, g.name, report), kind: 'event' as const }));
-        seq.items.push({ id: nid(), kind: 'trans', num: 0, recept: cond ? convertCondition(cond, report) : '', ...(tActs.length ? { actions: tActs } : {}) });
+        const note = elements(c, 'comment')[0];
+        const comment = note ? convertCondition(note, report).trim() : '';
+        seq.items.push({ id: nid(), kind: 'trans', num: 0, recept: cond ? convertCondition(cond, report) : '', ...(tActs.length ? { actions: tActs } : {}), ...(comment ? { comment } : {}) });
       } else report.push(warn('rep_unknown_tag', { tag: c.tag }));
     }
     seqs.set(sx.attrs.id ?? String(seqs.size + 1), seq);
@@ -93,13 +95,21 @@ function importGrafcet(P: Project, gx: XNode, report: ReportEntry[], index: numb
     g.links.push({ id: nid('l'), kind: m[1]!.toLowerCase() as 'div' | 'conv', op: m[2]!.toLowerCase() as 'and' | 'or', base, nodes });
   }
   const placeholderJumps: { from: Seq; to: Seq }[] = [];
+  const entryJumps: { from: Seq; to: Seq }[] = [];
   for (const j of elements(gx, 'jump')) {
     const from = ref(j.attrs.seqid_from), toSeq = seqs.get(j.attrs.seqid_to ?? ''), to = toSeq?.items[0];
     if (!from) continue;
     const fromSeq = seqs.get(j.attrs.seqid_from ?? '')!;
     if (!to && toSeq && !fromSeq.items.length) { placeholderJumps.push({ from: fromSeq, to: toSeq }); continue; }
+    if (!to && toSeq && fromSeq.items.length) { entryJumps.push({ from: fromSeq, to: toSeq }); continue; }
     if (!to) report.push(err('rep_jump_target', { g: g.name }));
     g.jumps.push({ id: nid('j'), from, to: to?.id ?? null });
+  }
+  for (const ej of entryJumps) {
+    if (!resolveEntryJump(g, ej.from, ej.to, nid)) {
+      report.push(err('rep_jump_target', { g: g.name }));
+      g.jumps.push({ id: nid('j'), from: ej.from.id, to: null });
+    } else report.push(info('rep_jump_resolved', { g: g.name }));
   }
   for (const pj of placeholderJumps) {
     if (!resolvePlaceholderJump(g, pj.from, pj.to, nid)) {
@@ -150,6 +160,68 @@ function resolvePlaceholderJump(g: Grafcet, from: Seq, to: Seq, nid: (p?: string
   return true;
 }
 const violationCount = (g: Grafcet): number => violations(g).length;
+
+/**
+ * Renvoi de la fin d'une séquence vers une branche vide d'une convergence OU : SFCEdit dessine ainsi un renvoi qui arrive
+ * AU-DESSUS de la première étape de la suite (reprise de boucle). La branche vide disparaît et le renvoi vise cette étape.
+ * S'il ne reste qu'une branche, la convergence est dissoute : cette branche et la suite ne forment qu'une séquence.
+ * Le graphe n'est modifié que si le résultat reste valide ; sinon renvoie false et ne change rien.
+ */
+function resolveEntryJump(g: Grafcet, from: Seq, to: Seq, nid: (p?: string) => string): boolean {
+  const conv = g.links.find((l) => l.kind === 'conv' && l.op === 'or' && l.base && l.nodes.includes(to.id));
+  const goal = g.seqs.find((s) => s.id === conv?.base)?.items[0];
+  if (!conv || goal?.kind !== 'step') return false;
+  const trial: Grafcet = { ...g, ...structuredClone({ seqs: g.seqs, links: g.links, jumps: g.jumps }) };
+  const link = trial.links.find((l) => l.id === conv.id)!;
+  link.nodes = link.nodes.filter((n) => n !== to.id);
+  trial.seqs = trial.seqs.filter((s) => s.id !== to.id);
+  trial.jumps.push({ id: nid('j'), from: from.id, to: goal.id });
+  const only = link.nodes.length === 1 ? trial.seqs.find((s) => s.id === link.nodes[0]) : undefined;
+  if (only?.items.length) {
+    const base = trial.seqs.find((s) => s.id === link.base)!;
+    only.items.push(...base.items);
+    trial.links = trial.links.filter((l) => l.id !== link.id);
+    trial.seqs = trial.seqs.filter((s) => s.id !== base.id);
+    for (const l of trial.links) {
+      if (l.kind === 'div' && l.base === base.id) l.base = only.id;
+      if (l.kind === 'conv') l.nodes = l.nodes.map((n) => (n === base.id ? only.id : n));
+    }
+    for (const j of trial.jumps) if (j.from === base.id) j.from = only.id;
+  }
+  if (violationCount(trial) > violationCount(g)) return false;
+  g.seqs = trial.seqs; g.links = trial.links; g.jumps = trial.jumps;
+  return true;
+}
+
+/**
+ * Inverse à l'export : SFCEdit ne vise que des débuts de séquence. Une séquence atteinte en son milieu (sur une étape)
+ * est coupée là, et chaque renvoi arrive sur une branche vide d'une convergence OU placée au-dessus de l'étape.
+ */
+function splitMidTargets(g: Grafcet): Grafcet {
+  const out: Grafcet = { ...g, ...structuredClone({ seqs: g.seqs, links: g.links, jumps: g.jumps }) };
+  let k = 0;
+  const targets = new Set(out.jumps.map((j) => j.to));
+  for (let i = 0; i < out.seqs.length; i++) {
+    const s = out.seqs[i]!;
+    const at = s.items.findIndex((it, n) => n > 0 && it.kind === 'step' && targets.has(it.id));
+    if (at < 0) continue;
+    const goal = s.items[at]!.id;
+    const rest: Seq = { id: `x-rest${++k}`, items: s.items.splice(at) };
+    for (const l of out.links) {
+      if (l.kind === 'div' && l.base === s.id) l.base = rest.id;
+      if (l.kind === 'conv') l.nodes = l.nodes.map((n) => (n === s.id ? rest.id : n));
+    }
+    for (const j of out.jumps) if (j.from === s.id) j.from = rest.id;
+    const empties: Seq[] = out.jumps.filter((j) => j.to === goal).map((j) => {
+      const e: Seq = { id: `x-empty${++k}`, items: [] };
+      j.to = e.id;
+      return e;
+    });
+    out.links.push({ id: `x-conv${++k}`, kind: 'conv', op: 'or', base: rest.id, nodes: [...empties.map((e) => e.id), s.id] });
+    out.seqs.splice(i + 1, 0, ...empties, rest); // `rest` sera examinée à son tour
+  }
+  return out;
+}
 
 export function importAction(a: XNode, gname: string, report: ReportEntry[]): Action {
   const type = a.attrs.type ?? 'normal';
@@ -205,7 +277,7 @@ function toSfcCondition(src: string, notes: { timer: boolean }): string {
     if (s[i] === '(') {
       let depth = 0, j = i;
       for (; j < s.length; j++) { if (s[j] === '(') depth++; else if (s[j] === ')' && --depth === 0) break; }
-      return [`<cpl>${body(s.slice(i + 1, j))}</cpl>`, j + 1];
+      return [body(s.slice(i + 1, j)), j + 1]; // la barre est posée par l'appelant, qui a lu le « / »
     }
     const id = IDENT.exec(s.slice(i))?.[0];
     if (id) {
@@ -235,7 +307,8 @@ function toSfcCondition(src: string, notes: { timer: boolean }): string {
   return body(src);
 }
 
-function exportGrafcet(g: Grafcet, report: ReportEntry[], flags: { labels: boolean }): string {
+function exportGrafcet(source: Grafcet, report: ReportEntry[], flags: { labels: boolean }): string {
+  const g = splitMidTargets(source);
   const ix = indexOf(g);
   const order = docOrder(g);
   const num = new Map(order.map((s, i) => [s.id, i + 1] as const));
@@ -261,12 +334,14 @@ function exportGrafcet(g: Grafcet, report: ReportEntry[], flags: { labels: boole
   const nodeXml = (it: Node): string => {
     if (it.kind === 'step') return stepXml(it);
     const tActs = (it.actions ?? []).map((a) => `\t\t\t\t<action type="normal">${a.cond.trim() ? `<condition>${toSfcCondition(a.cond, notes)}</condition>` : ''}<text>${toSfcCondition(a.label, notes)}</text></action>`);
-    return `\t\t\t<transition>\n\t\t\t\t<condition>${toSfcCondition(it.recept, notes)}</condition>${tActs.length ? '\n' + tActs.join('\n') : ''}\n\t\t\t</transition>`;
+    return `\t\t\t<transition>\n\t\t\t\t<condition>${toSfcCondition(it.recept, notes)}</condition>${it.comment?.trim() ? `\n\t\t\t\t<comment>${toSfcCondition(it.comment, notes)}</comment>` : ''}${tActs.length ? '\n' + tActs.join('\n') : ''}\n\t\t\t</transition>`;
   };
 
   const body = order.map((s) => `\t\t<sequence id="${num.get(s.id)}">${s.items.length ? '\n' + s.items.map(nodeXml).join('\n') + '\n\t\t' : ''}</sequence>`);
   const hlinks = g.links.map((l) => `\t\t<hlink type="${l.kind} ${l.op}"${l.base ? ` seqid="${num.get(l.base)}"` : ''}>\n${l.nodes.map((n) => `\t\t\t<node seqid="${num.get(n)}" />`).join('\n')}\n\t\t</hlink>`);
   const jumpXml = g.jumps.map((j) => {
+    // Cible : une branche vide ajoutée par `splitMidTargets`, ou un élément.
+    if (j.to && num.has(j.to)) return `\t\t<jump seqid_from="${num.get(j.from)}" seqid_to="${num.get(j.to)}" />`;
     const t = j.to ? ix.node.get(j.to) : undefined;
     if (!t) { report.push(err('rep_x_jump_target', { g: g.name })); return ''; }
     if (t.idx !== 0) report.push(err('rep_x_jump_mid', { g: g.name }));

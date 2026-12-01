@@ -151,6 +151,7 @@ function exportGrafcet(g: Grafcet, known: ReadonlySet<string>, report: ReportEnt
         if (it.actions.length) actionBlock(it, id, x(s), y);
         preds = [{ id, fp: 'sfc' }];
       } else {
+        if (it.comment?.trim()) report.push(warn('rep_p_trans_comment', { g: g.name }));
         if (it.actions?.length) report.push(warn('rep_p_trans_action', { g: g.name, n: it.num }));
         let cond = '';
         if (it.recept.trim()) cond = `<condition><inline name="">${st(toST(it.recept, known, notes))}</inline></condition>`;

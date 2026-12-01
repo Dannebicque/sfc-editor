@@ -76,6 +76,7 @@ function view(v: View): string {
       line(v.x - 9, v.y + 20, v.x + 9, v.y + 20, 2.6),
       text(v.x - 17, v.y + 24, `(${v.num})`, { anchor: 'end', size: 11, fill: GREY }),
       v.recept ? exprLines(v.x + 17, v.y + 24, v.lines) : text(v.x + 17, v.y + 24, '?', { fill: WARN, style: 'italic' }),
+      v.commentLines.length ? lines(v.x + v.commentDx, v.y + 24, v.commentLines, { style: 'italic' }) : '',
       actions(v.acts),
     ].join('');
     case 'jump':

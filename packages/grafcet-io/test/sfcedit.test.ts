@@ -102,3 +102,53 @@ describe('cas d’édition', () => {
     expect(after).toEqual(before);
   });
 });
+
+describe('renvoi vers une branche vide d’une convergence OU (reprise de boucle)', () => {
+  const step = (n: number) => `<step type="${n === 1 ? 'initial' : 'normal'}" name="X${n}" />`;
+  const trans = (c: string) => `<transition><condition>${c}</condition></transition>`;
+  const xml = `<project><grafcet type="normal" name="G">
+    <sequence id="1">${step(1)}${trans('a')}</sequence>
+    <sequence id="2" />
+    <sequence id="3">${step(2)}${trans('b')}${step(3)}${trans('c')}</sequence>
+    <hlink type="conv or" seqid="3"><node seqid="2" /><node seqid="1" /></hlink>
+    <jump seqid_from="3" seqid_to="2" />
+  </grafcet></project>`;
+  const shape = (text: string) => {
+    const { model, report } = importSfcEditXml(text, { projectName: 'x' });
+    const g = model.grafcets[0]!;
+    const num = new Map(g.seqs.flatMap((s) => s.items.map((i) => [i.id, i.kind === 'step' ? i.num : 't'] as const)));
+    return { errors: report.entries.filter((e) => e.level === 'error'), seqs: g.seqs.map((s) => s.items.map((i) => num.get(i.id))), links: g.links.length, jumps: g.jumps.map((j) => num.get(j.to!)), model };
+  };
+
+  it('devient un renvoi vers l’étape, dans une séquence continue', () => {
+    expect(shape(xml)).toMatchObject({ errors: [], seqs: [['1', 't', '2', 't', '3', 't']], links: 0, jumps: ['2'] });
+  });
+  it('est réécrit à l’identique à l’export', () => {
+    const out = exportSfcEditXml(shape(xml).model);
+    expect(out.report.entries.filter((e) => e.level === 'error')).toEqual([]);
+    expect(out.output).toContain('type="conv or"');
+    expect(shape(out.output)).toMatchObject({ errors: [], seqs: [['1', 't', '2', 't', '3', 't']], links: 0, jumps: ['2'] });
+  });
+});
+
+describe('commentaire de transition', () => {
+  const src = `<project><grafcet type="normal" name="G"><sequence id="1"><step type="initial" name="X1" />
+    <transition><condition>CI</condition><comment>(CI= <cpl>I[1]</cpl>.I[3])</comment></transition>
+  </sequence></grafcet></project>`;
+  const comment = (text: string) => importSfcEditXml(text, { projectName: 'x' }).model.grafcets[0]!.seqs[0]!.items[1] as { comment?: string };
+  it('est repris à l’import et conservé à l’aller-retour', () => {
+    const first = comment(src).comment;
+    expect(first).toContain('CI=');
+    const out = exportSfcEditXml(importSfcEditXml(src, { projectName: 'x' }).model).output;
+    expect(out).toContain('<cpl>I[1]</cpl>');
+    expect(comment(out).comment).toBe(first);
+  });
+});
+
+describe('négation d’un groupe à l’export', () => {
+  const src = (cond: string) => `<project><grafcet type="normal" name="G"><sequence id="1"><step type="initial" name="X1" /><transition><condition>${cond}</condition></transition></sequence></grafcet></project>`;
+  it('n’écrit qu’une barre de complément', () => {
+    const { model } = importSfcEditXml(src('<cpl>a+b</cpl>.c'), { projectName: 'x' });
+    expect(exportSfcEditXml(model).output).toContain('<condition><cpl>a+b</cpl>.c</condition>');
+  });
+});

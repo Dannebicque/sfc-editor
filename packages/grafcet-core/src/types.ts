@@ -40,6 +40,8 @@ export interface Transition {
   recept: string;
   /** Actions exécutées au franchissement de la transition (type « sur événement » ; `cond` : condition facultative). */
   actions?: Action[];
+  /** Commentaire affiché à côté de la réceptivité (texte libre, sans effet sur l'évolution). */
+  comment?: string;
 }
 
 /** Élément d'une séquence : étape ou transition (elles alternent). */
