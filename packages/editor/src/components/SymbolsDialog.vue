@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import { T } from '../i18n';
 import { useUiStore } from '../stores/ui';
 import ModalDialog from './ModalDialog.vue';
+import DocsLink from './DocsLink.vue';
 
 const ui = useUiStore();
 const { symbolsOpen } = storeToRefs(ui);
@@ -26,7 +27,7 @@ const SECTIONS = ['basic', 'branch', 'actions', 'recept'] as const;
 
 <template>
   <ModalDialog id="symbols" cls="sym" :open="symbolsOpen" :title="T('sym_title')" @close="symbolsOpen = false">
-    <p class="hint">{{ T('sym_intro') }}</p>
+    <p class="hint">{{ T('sym_intro') }} <DocsLink /></p>
     <nav class="symnav" :aria-label="T('sym_nav')">
       <a v-for="s in SECTIONS" :key="s" :href="'#sym-' + s" @click.prevent="($event.currentTarget as HTMLElement).ownerDocument.getElementById('sym-' + s)?.scrollIntoView({ block: 'start' })">{{ T('sym_g_' + s) }}</a>
     </nav>

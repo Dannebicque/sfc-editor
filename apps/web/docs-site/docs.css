@@ -1,0 +1,76 @@
+.doc-home{margin-left:auto;color:var(--ink-2);font-size:15px}
+/* La landing masque le bouton de l'en-tête sur petit écran ; ici c'est le seul chemin vers l'éditeur. */
+.bar .btn.doc-open{display:inline-flex}
+/* En-tête sur une ligne : sur petit écran, « Accueil » du sommaire remplace le lien « Documentation ». */
+@media (max-width:520px){.doc-home{display:none}.bar .btn.doc-open{margin-left:auto}}
+/* L'en-tête collant ne doit pas masquer l'élément qui reçoit le focus ou l'ancre visée (la barre, filet compris, dépasse 60px). */
+:root{scroll-padding-top:84px}
+.doc-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;align-items:start;padding-block:28px 64px}
+.doc-side{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;padding:4px}
+.doc-search{position:relative;margin-bottom:18px}
+/* La colonne défile (overflow) : un contour de focus décalé y serait rogné. */
+.doc-side a:focus-visible,.doc-side input:focus-visible{outline-offset:0}
+.doc-search[hidden]{display:none}
+.doc-search label{display:block;font-size:14px;color:var(--ink-2);margin-bottom:4px;line-height:1.35}
+.doc-search input{font:inherit;font-size:16px;width:100%;min-height:44px;color:var(--ink);background:var(--panel);border:1px solid var(--ink-3);border-radius:8px;padding:8px 10px}
+.doc-menu{background:transparent;border:0;border-radius:0;margin:0;padding:0}
+.doc-menu summary{display:none}
+.doc-group{font-family:var(--font-mono);font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--ink-3);margin:18px 0 4px}
+.doc-group:first-child{margin-top:0}
+.doc-menu ul{list-style:none;margin:0;padding:0}
+.doc-menu a{display:block;padding:5px 10px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-size:15px}
+.doc-menu a:hover{background:var(--alt);color:var(--ink);text-decoration:underline}
+.doc-menu a[aria-current=page]{background:var(--accent-soft);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+@media (max-width:860px){
+  .doc-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+  .doc-side{position:static;max-height:none;overflow:visible;padding:0}
+  .doc-search{margin-bottom:12px}
+  .doc-menu{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+  .doc-menu summary{display:list-item;padding:12px 0;list-style-position:inside}
+  .doc-menu summary:focus-visible{outline-offset:-2px}
+  .doc-menu nav{padding-block:8px 14px}
+  .doc-menu a{padding-block:9px}
+}
+.doc-main{max-width:760px;overflow-wrap:break-word}
+.doc-main:focus{outline:none}
+.doc-main h1{font-size:clamp(28px,4vw,40px);margin:0 0 18px}
+.doc-main h2{font-size:26px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.doc-main h3{font-size:19px;margin:28px 0 8px}
+.doc-main li{margin-bottom:6px}
+.doc-main kbd{display:inline-block;min-width:1.7em;text-align:center;font:500 13px/1.5 var(--font-mono);border:1px solid var(--ink-3);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel);color:var(--ink);white-space:nowrap}
+.doc-main code{font:14px var(--font-mono);background:var(--alt);border-radius:4px;padding:1px 5px}
+.doc-main pre{margin:16px 0;padding:12px 16px;background:var(--alt);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc-main pre code{padding:0;background:none}
+.doc-main blockquote{margin:18px 0;padding:12px 16px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0}
+.doc-main blockquote p{margin:0}
+.doc-main blockquote p+p{margin-top:8px}
+.doc-main blockquote a{color:var(--ink)}
+.doc-main figure{margin:20px 0}
+.doc-main img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.doc-main figcaption{font-size:14px;color:var(--ink-3);margin-top:8px}
+.doc-toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:24px;font-size:15px}
+.doc-toc p{margin:0 0 4px;font-weight:600}
+.doc-toc ul{margin:0;padding-left:18px}
+.doc-toc li{margin:0}
+.doc-table{overflow-x:auto;margin:16px 0}
+.doc-table table{border-collapse:collapse;width:100%;font-size:15px}
+.doc-table th,.doc-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.doc-table th{background:var(--alt)}
+.doc-pager{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-top:56px;padding-top:20px;border-top:1px solid var(--line)}
+.doc-pager a{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:10px 16px;text-decoration:none;background:var(--panel)}
+.doc-pager a:hover{background:var(--accent-soft);color:var(--ink)}
+.doc-pager span{display:block;font-size:13px;color:var(--ink-3)}
+.doc-pager .next{margin-left:auto;text-align:right}
+.doc-search .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.doc-count{overflow-wrap:anywhere}
+.doc-results ol{list-style:none;padding:0;margin:20px 0 0}
+.doc-results li{margin:0;padding:14px 0;border-top:1px solid var(--line)}
+.doc-results li a{display:block;text-decoration:none}
+.doc-results li a:hover .hit-title{text-decoration:underline}
+.hit-title{display:block;font-size:19px;font-weight:600;line-height:1.35}
+.hit-page{display:block;font-size:14px;color:var(--ink-3)}
+.doc-results li p{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
+.doc-results mark{background:var(--accent-soft);color:var(--ink);font-weight:600;border-radius:3px;box-shadow:0 1px 0 var(--accent)}
+.doc-results .btn{background:transparent;cursor:pointer;font-family:inherit}
+.doc-results .btn:hover{background:var(--accent-soft)}
+@media print{.top,.doc-side,.doc-pager,.foot,.skip{display:none}.doc-layout{display:block}}

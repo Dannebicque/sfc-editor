@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.base.json", "include": ["src"] }
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "allowImportingTsExtensions": true }, "include": ["src", "docs-site/docs.ts", "docs-site/search.ts", "docs-site/search-ui.ts", "docs-site/virtual.d.ts"] }
