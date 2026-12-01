@@ -191,6 +191,7 @@ export const useAccountStore = defineStore('account', () => {
     else if (r.kind === 'reset') { token.value = r.token; clear(); open('auth', 'reset'); }
     else if (r.kind === 'forgot') { clear(); open('auth', 'forgot'); }
     else if (r.kind === 'register') { clear(); if (!user.value) open('auth', 'register'); }
+    else if (r.kind === 'login') { clear(); if (!user.value) open('auth', 'login'); }
     else if (r.kind === 'invitations') { clear(); requireLogin(() => { open('projects'); void loadProjects(); }); }
     else if (r.kind === 'project') requireLogin(() => openProject(r.id));
   }

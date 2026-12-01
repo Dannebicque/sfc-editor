@@ -39,7 +39,7 @@ const newProject = async (cookie: string) => ((await (await call('/api/projects'
 describe('inscription et connexion', () => {
   it('inscrit, vérifie l\'email puis connecte ; le cookie est HttpOnly et SameSite', async () => {
     await call('/api/auth/register', { body: { email: 'Alice@Ex.fr', name: 'Alice', password: PW } });
-    expect(mailer.last('alice@ex.fr')?.text).toContain('https://app.test/#/verify/');
+    expect(mailer.last('alice@ex.fr')?.text).toContain('https://app.test/app/#/verify/');
     const res = await call('/api/auth/login', { body: { email: 'alice@ex.fr', password: PW } });
     const sc = res.headers.get('set-cookie')!;
     expect(sc).toMatch(/HttpOnly/);
@@ -143,7 +143,7 @@ describe('projets et rôles', () => {
     const verifyB = tokenIn('b@ex.fr');
     const id = await newProject(a);
     expect((await call(`/api/projects/${id}/invites`, { body: { email: 'b@ex.fr', role: 'viewer' }, cookie: a })).status).toBe(204);
-    expect(mailer.last('b@ex.fr')!.text).toContain('https://app.test/#/invitations');
+    expect(mailer.last('b@ex.fr')!.text).toContain('https://app.test/app/#/invitations');
     // Bob n'a pas vérifié son email : pas d'invitation visible, pas d'acceptation.
     expect(((await (await call('/api/me', { cookie: b })).json()) as { invitations: unknown[] }).invitations).toEqual([]);
     await call('/api/auth/verify', { body: { token: verifyB } });

@@ -19,6 +19,7 @@
 ## Comptes et co-édition (ADR 0005)
 - Mode local par défaut ; comptes et projets en ligne seulement si l'éditeur est construit avec `VITE_ACCOUNTS=1` et le serveur lancé avec `PUBLIC_URL`.
 - Serveur (`apps/server`) : API REST (`accounts.ts`), SQLite via `node:sqlite` (`db.ts`, migrations par `user_version`), WebSocket Yjs (`collab.ts`), éditeur statique (`server.ts`).
+- Mails : modèles fr/en dans `apps/server/src/mails.ts` (texte + HTML ; valeurs saisies échappées). Leurs liens `#/…` doivent viser `/app/`, la landing renvoyant vers l'éditeur ceux qui arrivent sur `/`.
 - `packages/grafcet-collab` : projet ↔ document Yjs ; **un GRAFCET entier est l'unité de fusion** (valeur JSON atomique) pour garder les invariants structurels.
 - Client : `stores/account.ts`, `stores/collab.ts`, `collab/provider.ts` ; le store `project` a un mode `online` / `readOnly` (jamais écrit dans le stockage local).
 - Dev : `PUBLIC_URL=http://localhost:5173 pnpm --filter @grafcet/server start` puis `VITE_ACCOUNTS=1 pnpm dev` (voir `docs/deploiement.md`).

@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { exportNative, importNative } from '@grafcet/io';
 import { z } from 'zod';
 import { tx, type Db } from './db';
-import { compose, type Mailer } from './mailer';
+import type { Mailer } from './mailer';
+import { compose } from './mails';
 
 /**
  * Espaces de classe (ADR 0006) : classes, élèves, sujets, copies et commentaires.
@@ -201,7 +202,7 @@ export function createClasses(d: ClassesDeps): (kit: Kit) => Promise<Response | 
                 ON CONFLICT(class_id,email) DO UPDATE SET invited_by = excluded.invited_by, created_at = excluded.created_at, expires_at = excluded.expires_at`, rid(), cid, r.email, u.id, now(), now() + 14 * DAY);
               if (!hasInvite) size++;
               st('invited');
-              await mailer.send(compose('classInvite', existing.locale, r.email, { who: u.name, class: cls.name, url: `${base}/#/invitations` }));
+              await mailer.send(compose('classInvite', existing.locale, r.email, { who: u.name, class: cls.name, url: `${base}/app/#/invitations` }, base));
             } else {
               // Compte nouveau : mot de passe inutilisable jusqu'à l'activation par l'élève.
               const id = rid();
@@ -212,7 +213,7 @@ export function createClasses(d: ClassesDeps): (kit: Kit) => Promise<Response | 
               });
               size++;
               st('created');
-              await mailer.send(compose('classWelcome', loc, r.email, { name: r.name, who: u.name, class: cls.name, url: `${base}/#/reset/${d.activationToken(id, ACTIVATION_TTL)}` }));
+              await mailer.send(compose('classWelcome', loc, r.email, { name: r.name, who: u.name, class: cls.name, url: `${base}/app/#/reset/${d.activationToken(id, ACTIVATION_TTL)}` }, base));
             }
           } catch {
             const last = results[results.length - 1];
@@ -229,7 +230,7 @@ export function createClasses(d: ClassesDeps): (kit: Kit) => Promise<Response | 
         const s = get('SELECT * FROM users WHERE id = ?', sid)!;
         if (s.email_verified_at !== null) return fail(409, 'already_active');
         if (k.limited('classresend:' + u.id, 60, HOUR)) return fail(429, 'rate_limit');
-        await mailer.send(compose('classWelcome', s.locale, s.email, { name: s.name, who: u.name, class: cls.name, url: `${base}/#/reset/${d.activationToken(sid, ACTIVATION_TTL)}` }));
+        await mailer.send(compose('classWelcome', s.locale, s.email, { name: s.name, who: u.name, class: cls.name, url: `${base}/app/#/reset/${d.activationToken(sid, ACTIVATION_TTL)}` }, base));
         return send(204);
       }
       if (!seg[4] && method === 'DELETE') {

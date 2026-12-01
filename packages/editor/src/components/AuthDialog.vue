@@ -36,7 +36,7 @@ const go = (m: 'login' | 'register' | 'forgot'): void => account.open('auth', m)
       </template>
       <template v-if="mode !== 'forgot'">
         <label for="acc-pw">{{ mode === 'reset' ? T('acc_password_new') : T('acc_password') }}</label>
-        <input id="acc-pw" v-model="password" type="password" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" required
+        <input id="acc-pw" v-model="password" type="password" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" required :autofocus="mode === 'reset'"
           :aria-describedby="(error ? 'acc-err ' : '') + (mode !== 'login' ? 'acc-pw-hint' : '')" />
         <p v-if="mode !== 'login'" id="acc-pw-hint" class="hint">{{ T('acc_password_hint') }}</p>
       </template>

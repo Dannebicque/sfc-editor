@@ -3,7 +3,8 @@ import { exportNative, importNative } from '@grafcet/io';
 import { z } from 'zod';
 import { tx, type Db } from './db';
 import { isClientEvent, track } from './usage';
-import { compose, type Mailer } from './mailer';
+import type { Mailer } from './mailer';
+import { compose } from './mails';
 import { createClasses } from './classes';
 import { DEFAULT_COST, hashPassword, passwordProblem, verifyPassword, type ScryptCost } from './password';
 
@@ -14,7 +15,7 @@ export const atLeast = (r: Role | null | undefined, min: Role): boolean => !!r &
 export interface AccountsOptions {
   db: Db;
   mailer: Mailer;
-  /** URL publique de l'éditeur (sert aux liens des mails). */
+  /** URL publique du site (l'éditeur est sous `/app/`) ; sert aux liens des mails. */
   publicUrl: string;
   /** Origine autorisée à appeler l'API depuis un navigateur ; sinon seule l'origine du serveur est acceptée. */
   allowedOrigin?: string;
@@ -120,6 +121,8 @@ export function createAccounts(o: AccountsOptions): Accounts {
   const cookieName = o.secureCookies ? '__Host-sid' : 'sid';
   const limiter = new Limiter(now);
   const base = o.publicUrl.replace(/\/+$/, '');
+  /** Les routes `#/…` des mails sont gérées par l'éditeur, pas par la page d'accueil. */
+  const app = `${base}/app/`;
   let dummyHash: Promise<string> | null = null;
 
   const q = {
@@ -214,8 +217,8 @@ export function createAccounts(o: AccountsOptions): Accounts {
   }
 
   async function sendVerify(u: UserRow): Promise<void> {
-    const url = `${base}/#/verify/${newToken(u.id, 'verify')}`;
-    await mailer.send(compose('verify', u.locale, u.email, { name: u.name, url }));
+    const url = `${app}#/verify/${newToken(u.id, 'verify')}`;
+    await mailer.send(compose('verify', u.locale, u.email, { name: u.name, url }, base));
   }
 
   /** Les invitations en attente pour cet email deviennent des droits seulement quand l'email est vérifié (acceptation explicite). */
@@ -301,7 +304,7 @@ export function createAccounts(o: AccountsOptions): Accounts {
       if (limiter.hit('regmail:' + em, 5, HOUR)) return send(202, { ok: true });
       const existing = q.userByEmail.get(em) as unknown as UserRow | undefined;
       if (existing) {
-        await mailer.send(compose('exists', existing.locale, em, { url: `${base}/#/forgot` }));
+        await mailer.send(compose('exists', existing.locale, em, { url: `${app}#/forgot` }, base));
       } else {
         const id = rid(), hash = await hashPassword(password, cost);
         try { q.insUser.run(id, em, nm, hash, loc ?? 'fr', now()); count('register'); } catch { return send(202, { ok: true }); }
@@ -354,7 +357,7 @@ export function createAccounts(o: AccountsOptions): Accounts {
       const em = b.data.email as string;
       if (limiter.hit('forgot-ip:' + ip, 10, HOUR) || limiter.hit('forgot:' + em, 3, HOUR)) return send(202, { ok: true });
       const u = q.userByEmail.get(em) as unknown as UserRow | undefined;
-      if (u) await mailer.send(compose('reset', u.locale, u.email, { name: u.name, url: `${base}/#/reset/${newToken(u.id, 'reset')}` }));
+      if (u) await mailer.send(compose('reset', u.locale, u.email, { name: u.name, url: `${app}#/reset/${newToken(u.id, 'reset')}` }, base));
       return send(202, { ok: true });
     }
 
@@ -533,7 +536,7 @@ export function createAccounts(o: AccountsOptions): Accounts {
         q.upsertInvite.run(id, pid, b.data.email, b.data.role, u.id, t, t + 14 * DAY);
         count('invite_sent');
         const p = q.project.get(pid!) as { name: string };
-        await mailer.send(compose('invite', target?.locale ?? u.locale, b.data.email, { who: u.name, project: p.name, role: b.data.role, url: `${base}/#/invitations` }));
+        await mailer.send(compose('invite', target?.locale ?? u.locale, b.data.email, { who: u.name, project: p.name, role: b.data.role, url: `${app}#/invitations` }, base));
         return send(204);
       }
       if (sub === 'invites' && subId && method === 'DELETE') {
@@ -601,7 +604,7 @@ export async function sweepInactive(db: Db, mailer: Mailer, publicUrl: string, t
   const soon = db.prepare('SELECT id, email, name, locale, last_seen_at FROM users WHERE purge_warned_at IS NULL AND last_seen_at <= ?').all(t - (INACTIVE_AFTER - INACTIVE_NOTICE)) as unknown as Array<{ id: string; email: string; name: string; locale: string; last_seen_at: number }>;
   for (const u of soon) {
     const date = new Date(t + INACTIVE_NOTICE).toISOString().slice(0, 10);
-    try { await mailer.send(compose('inactive', u.locale, u.email, { name: u.name, date, url: base + '/' })); } catch { continue; } // pas de suppression sans préavis réussi
+    try { await mailer.send(compose('inactive', u.locale, u.email, { name: u.name, date, url: `${base}/app/#/login` }, base)); } catch { continue; } // pas de suppression sans préavis réussi
     db.prepare('UPDATE users SET purge_warned_at = ? WHERE id = ?').run(t, u.id);
     warned++;
   }
