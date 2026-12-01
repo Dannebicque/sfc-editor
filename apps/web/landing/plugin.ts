@@ -1,3 +1,4 @@
+import { relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { renderHead, renderLanding } from './render.ts';
 import { renderLegal, renderLegalHead } from './legal.ts';
@@ -7,14 +8,18 @@ const site = (process.env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '');
 
 /** Génère les deux pages de la landing (/ en français, /en/ en anglais) à partir de `content.ts`, en développement comme en build. */
 export function landingPlugin(): Plugin {
+  let root = '';
   return {
     name: 'sfc-landing',
+    configResolved(config) { root = config.root; },
     transformIndexHtml: {
       order: 'pre',
       handler(html, ctx) {
-        if (!ctx.filename.endsWith('index.html') || ctx.filename.includes('/app/')) return html;
-        const lang = ctx.filename.includes('/en/') ? 'en' : 'fr';
-        if (ctx.filename.includes('/legal/')) return html.replace('<!--head-->', renderLegalHead(lang, /^https?:\/\//.test(site) ? site : '')).replace('<!--landing-->', renderLegal(lang));
+        // Chemin relatif à la racine Vite : le dossier d'installation peut lui-même contenir « /app/ » (image Docker).
+        const page = '/' + relative(root, ctx.filename).split(sep).join('/');
+        if (!page.endsWith('index.html') || page.startsWith('/app/')) return html;
+        const lang = page.startsWith('/en/') ? 'en' : 'fr';
+        if (page.includes('/legal/')) return html.replace('<!--head-->', renderLegalHead(lang, /^https?:\/\//.test(site) ? site : '')).replace('<!--landing-->', renderLegal(lang));
         return html.replace('<!--head-->', renderHead(lang, /^https?:\/\//.test(site) ? site : '')).replace('<!--landing-->', renderLanding(lang));
       },
     },
