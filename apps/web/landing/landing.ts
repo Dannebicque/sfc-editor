@@ -4,6 +4,10 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './landing.css';
 
+// Les routes `#/…` appartiennent à l'éditeur : un lien arrivé sur la page d'accueil (anciens mails : /#/reset/…) y est renvoyé.
+// Le fragment, donc le jeton, n'est jamais transmis au serveur.
+if (/^#\/(verify|reset|forgot|register|login|invitations|p|s)(\/|$)/.test(location.hash)) location.replace('/app/' + location.hash);
+
 // La langue de la page choisie devient celle de l'éditeur (même clé que l'éditeur : voir packages/editor/src/i18n.ts).
 const LANG_KEY = 'grafcet-studio-v1-lang';
 const PROJECT_KEY = 'grafcet-studio-v1';

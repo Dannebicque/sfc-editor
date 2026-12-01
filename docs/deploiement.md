@@ -14,7 +14,7 @@ Caddy se place devant pour le HTTPS (certificat automatique). La même origine �
 ## Variables (serveur)
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `PUBLIC_URL` | — | Adresse publique de l'éditeur. **Active** comptes et co-édition ; sert aux liens des mails et à l'origine autorisée. |
+| `PUBLIC_URL` | — | Adresse publique du site, sans `/app/`. **Active** comptes et co-édition ; sert aux liens des mails (qui ouvrent l'éditeur sous `/app/`) et à l'origine autorisée. |
 | `SMTP_URL` / `MAIL_FROM` | — | Envoi de mail (`smtps://utilisateur:mdp@hôte:465`). Sans `SMTP_URL` hors production, les mails sont écrits dans la console. |
 | `DATA_DIR` | `./data` | Base SQLite (`app.db`) et partages par lien. **À sauvegarder.** |
 | `DB_PATH` | `$DATA_DIR/app.db` | Emplacement de la base. |

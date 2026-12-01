@@ -22,7 +22,7 @@ let db: Db | undefined;
 if (env.PUBLIC_URL) {
   const production = env.NODE_ENV === 'production';
   let mailer: Mailer = new ConsoleMailer();
-  if (env.SMTP_URL) mailer = await smtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'GRAFCET <no-reply@localhost>');
+  if (env.SMTP_URL) mailer = await smtpMailer(env.SMTP_URL, env.MAIL_FROM ?? 'SFC Editor <no-reply@localhost>');
   else if (production) throw new Error('SMTP_URL est obligatoire en production (les liens de vérification partiraient dans les journaux).');
   db = openDb(env.DB_PATH ?? dataDir + '/app.db');
   const accounts = createAccounts({

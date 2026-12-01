@@ -67,7 +67,7 @@ export interface PendingInvite { id: string; email: string; role: 'editor' | 'vi
 
 /** Routes de l'interface portées par le fragment d'adresse (jamais envoyé au serveur). */
 export type HashRoute =
-  | { kind: 'verify'; token: string } | { kind: 'reset'; token: string } | { kind: 'forgot' } | { kind: 'register' }
+  | { kind: 'verify'; token: string } | { kind: 'reset'; token: string } | { kind: 'forgot' } | { kind: 'register' } | { kind: 'login' }
   | { kind: 'invitations' } | { kind: 'project'; id: string };
 export function parseHash(hash: string): HashRoute | null {
   let m: RegExpExecArray | null;
@@ -75,6 +75,7 @@ export function parseHash(hash: string): HashRoute | null {
   if ((m = /^#\/reset\/([A-Za-z0-9_-]{10,100})$/.exec(hash))) return { kind: 'reset', token: m[1]! };
   if (hash === '#/forgot') return { kind: 'forgot' };
   if (hash === '#/register') return { kind: 'register' };
+  if (hash === '#/login') return { kind: 'login' };
   if (hash === '#/invitations') return { kind: 'invitations' };
   if ((m = /^#\/p\/([A-Za-z0-9_-]{22})$/.exec(hash))) return { kind: 'project', id: m[1]! };
   return null;

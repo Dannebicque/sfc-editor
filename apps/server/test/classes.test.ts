@@ -78,7 +78,7 @@ describe('élèves en lot', () => {
     expect(imp.results).toEqual([{ email: 'lea@ex.fr', status: 'created' }, { email: 'tom@ex.fr', status: 'created' }]);
     const mail = mailer.sent.find((m) => m.to === 'lea@ex.fr')!;
     expect(mail.subject).toContain('Term STI2D');
-    expect(mail.text).toContain('https://app.test/#/reset/');
+    expect(mail.text).toContain('https://app.test/app/#/reset/');
     // L'enseignant·e ne peut pas se connecter à la place de l'élève : le hachage stocké n'est pas un mot de passe valide.
     const login = await call('/api/auth/login', { body: { email: 'lea@ex.fr', password: 'password-inconnu' } });
     expect(login.status).toBe(401);
