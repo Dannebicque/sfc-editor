@@ -535,3 +535,54 @@ suite('renvoi depuis une branche vide de divergence ET', () => {
     expect(flatten(build('and')).links).toContainEqual({ from: 't1', to: 's0', jump: true });
   });
 });
+
+suite('branche vide partagée (SFCEdit)', () => {
+  it('une branche OU vide qui rejoint une convergence ET relie quand même l\'étape de base', () => {
+    // 13 ─ divergence OU ─ [t_gauche | (vide)] ; (vide) + étape 12 ─ convergence ET ─ t_sync
+    const g: Grafcet = {
+      id: 'g1', name: 'g', nextStep: 14, nextTrans: 4,
+      seqs: [
+        { id: 'q5', items: [S('s13', '13', true)] },
+        { id: 'q1', items: [T('t1', 1)] },
+        { id: 'q2', items: [] },
+        { id: 'q3', items: [S('s12', '12')] },
+        { id: 'q4', items: [T('t2', 2)] },
+      ],
+      links: [
+        { id: 'l1', kind: 'div', op: 'or', base: 'q5', nodes: ['q1', 'q2'] },
+        { id: 'l2', kind: 'conv', op: 'and', base: 'q4', nodes: ['q2', 'q3'] },
+      ],
+      jumps: [],
+    };
+    expect(checkGraph(g)).toBeNull();
+    const links = flatten(g).links;
+    expect(links).toContainEqual({ from: 's13', to: 't1' });
+    expect(links).toContainEqual({ from: 's13', to: 't2' });
+    expect(links).toContainEqual({ from: 's12', to: 't2' });
+  });
+});
+
+suite('convergence sur un emplacement vide', () => {
+  it('un emplacement vide de divergence OU peut rejoindre une convergence ET', () => {
+    const P = proj();
+    const g = newGrafcet(P, 'g');
+    const s0 = nodesOf(g)[0]!.id;
+    const t = insertNode(P, g, s0, 'trans', 'after')!;
+    const s1 = insertNode(P, g, t, 'step', 'after')!;
+    const d = addDivergence(P, g, s1, 'or')!;
+    expect(d).toBeTruthy();
+    // vide la seconde branche
+    const second = g.links.find((l) => l.kind === 'div')!.nodes[1]!;
+    const tr = g.seqs.find((s) => s.id === second)!.items[0]!.id;
+    expect(removeNode(g, tr).ok).toBe(true);
+    const hole = g.seqs.find((s) => s.id === second)!;
+    expect(hole.items).toHaveLength(0);
+    expect(capabilities(g, second).conv.and).toBe(true);
+    const step = addConvergence(P, g, second, 'and');
+    expect(step).toBeTruthy();
+    expect(checkGraph(g)).toBeNull();
+    const conv = g.links.find((l) => l.kind === 'conv')!;
+    expect(conv.nodes).toContain(second);
+    expect(flatten(g).links.some((l) => l.from === s1 && l.to === g.seqs.find((q) => q.id === conv.base)!.items[0]!.id)).toBe(true);
+  });
+});

@@ -48,6 +48,15 @@ kbd{font-family:var(--font-mono);font-size:11px;font-weight:500;border:1px solid
 .tag{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line-2);border-radius:99px;padding:1px 8px}
 .tools{display:flex;align-items:center;gap:4px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2)}
 .spacer{flex:1}
+.menubtn{position:relative}
+.menubtn .caret{flex:none;opacity:.7}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:220px;display:flex;flex-direction:column;padding:4px;background:var(--panel);border:1px solid var(--line-2);border-radius:9px;box-shadow:var(--shadow)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.mitem{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+.mitem:hover:not(:disabled),.mitem:focus-visible{background:var(--panel-2)}
+.mitem:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mitem:disabled{opacity:.42;cursor:default}
+.mitem .badge{margin-left:auto;grid-row:auto;grid-column:auto}
 .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:transparent;border-radius:7px;padding:6px 10px;cursor:pointer;color:var(--ink);white-space:nowrap}
 .btn:hover:not(:disabled){background:var(--panel)}
 .btn:disabled{opacity:.42;cursor:default}
@@ -231,6 +240,7 @@ pre.code{margin:0 0 10px;max-height:290px;overflow:auto;border:1px solid var(--l
   .insbar{left:8px;right:8px;transform:none;max-width:none;justify-content:flex-start}
   .ins .l small{display:none}
   .btn .txt{display:none}
+  .menubtn .btn .txt{display:inline}
 }
 
 /* Informations légales */
@@ -303,6 +313,7 @@ mark.todo{background:var(--warn-soft);color:var(--warn);padding:0 4px;border-rad
 .tb-ctx{display:flex;align-items:center;gap:8px;min-width:0}
 .tb-sel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tb-grow{flex:1}
+.tb-hint{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--ink-3)}
 .tb-row{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;border-top:1px solid var(--line);padding-top:6px}
 .dock .tb-group{padding:0 8px 0 0;margin-right:4px}
 .ico{display:inline-block;width:14px;height:6px;position:relative;flex:none}

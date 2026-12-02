@@ -10,7 +10,7 @@ Après une première visite, l'éditeur fonctionne aussi sans connexion. Votre n
 
 | Zone | À quoi elle sert |
 |---|---|
-| Barre du haut | Annuler et rétablir, zoom, importer, exporter, partager, compte, légende des **Symboles**, **Simulation**, langue et thème |
+| Barre du haut | Annuler et rétablir, zoom, menu **Projet** (nouveau projet vierge, importer, exporter, partager), **Simulation**, compte, légende des symboles (**?**), langue et thème |
 | Colonne de gauche | Nom du projet et liste de ses GRAFCET, avec leur état : « OK », avertissements (« av. ») ou erreurs (« err. ») |
 | Dessin, au centre | Le GRAFCET ouvert. Cliquez un élément pour le sélectionner, faites glisser le fond pour vous déplacer |
 | Barre de commandes, sous le dessin | Les actions **possibles** sur l'élément sélectionné : insérer, diverger, converger, relier, supprimer |

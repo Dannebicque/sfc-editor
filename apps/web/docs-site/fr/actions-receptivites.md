@@ -41,7 +41,7 @@ Les durées s'écrivent avec `ms`, `s` ou `min`.
 
 Les symboles difficiles à saisir, comme `↑` et `↓`, s'insèrent avec les **boutons placés sous le champ**.
 
-> Le bouton **Symboles** de la barre du haut (touche <kbd>?</kbd> dans le dessin) affiche à tout moment la légende des éléments du GRAFCET et cette notation.
+> Le bouton **?** de la barre du haut (touche <kbd>?</kbd> dans le dessin) affiche à tout moment la légende des éléments du GRAFCET et cette notation.
 
 ## Les noms des variables
 

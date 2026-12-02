@@ -347,8 +347,14 @@ export const useUiStore = defineStore('ui', () => {
   const addGrafcet = () => openIfCreated(project.addGrafcet());
   const dupGrafcet = () => openIfCreated(project.dupGrafcet());
   function delGrafcet(): void {
+    const last = project.project.grafcets.length < 2;
     const next = project.delGrafcet();
-    if (next) { openG(next); announce(T('a_g_deleted')); }
+    if (next) { openG(next); announce(T(last ? 'a_g_reset' : 'a_g_deleted')); }
+  }
+  /** Nouveau projet vierge (annulable avec Ctrl+Z). */
+  function newProject(): void {
+    const id = project.newProject();
+    if (id) { openG(id); announce(T('a_project_blank')); }
   }
 
   /* ----- sélection / clavier ----- */
@@ -705,7 +711,7 @@ export const useUiStore = defineStore('ui', () => {
     selItem, selEnds, selLink, selJump, selEmpty, selBranch, selText, selShort, caps, slotPos, jumpTargets, recFb, tokens, pending,
     moveBranch, canMoveBranch, insertKind, addLinkAt, addJumpSel, removeSel, setField, setAction, addAction, delAction, addToken, addBranch, delBranch, setJump,
     startPending, cancelPending, completePending, addFree, doRenumber,
-    openG, addGrafcet, dupGrafcet, delGrafcet,
+    openG, addGrafcet, dupGrafcet, delGrafcet, newProject,
     pick, pickFromText, focusHost, onHostFocus, goIssue, onKey,
     simActive, simEnabled, simFrozenNames, simUnresolved, simForceable, simFrozenNow, simForce, simToggleStep, simReset, simFire, toggleSim, toggleMacro, toggleTask, taskRunnersOfSel, setExpansion, makeExpansion, setRole, openExpansion, parentsOfActive,
     dataText, importReport, exportReport, downloadSfcEdit, downloadPlcopen, downloadArchive, canFolder, saveFolder, openFolder, copyMsg, importMsg, importText, copyData, downloadNative, applyImport, onFile,
