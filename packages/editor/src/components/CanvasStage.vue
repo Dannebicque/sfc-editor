@@ -94,9 +94,11 @@ const keyList = computed(() => (['step', 'trans', 'or', 'and', 'jump', 'link'] a
             </g>
             <g v-else-if="v.kind === 'seq'" class="el" @pointerdown.stop="ui.pick(v.id)">
               <rect class="hit" :x="v.x - v.l" :y="v.y" :width="v.l + v.r" :height="v.h" />
-              <rect class="x-box" :x="v.x - 15" :y="v.y + 5" width="30" height="30" rx="4" />
-              <text class="x-txt" :x="v.x" :y="v.y + 26" text-anchor="middle">X</text>
-              <rect v-if="sel === v.id" class="ring" :x="v.x - 20" :y="v.y" width="40" height="40" rx="6" />
+              <template v-if="!v.through">
+                <rect class="x-box" :x="v.x - 15" :y="v.y + 5" width="30" height="30" rx="4" />
+                <text class="x-txt" :x="v.x" :y="v.y + 26" text-anchor="middle">X</text>
+              </template>
+              <rect v-if="sel === v.id" class="ring" :x="v.x - 20" :y="v.y" width="40" :height="v.through ? v.h : 40" rx="6" />
             </g>
             <g v-else-if="v.kind === 'bar'" class="el" :class="{ open: v.open }" @pointerdown.stop="ui.pick(v.id)">
               <rect class="hit" :x="v.x1 - 4" :y="v.ys[0]! - 9" :width="v.x2 - v.x1 + 8" :height="v.ys[v.ys.length - 1]! - v.ys[0]! + 18" />
