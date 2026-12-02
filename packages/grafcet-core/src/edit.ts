@@ -118,12 +118,19 @@ export const canInsert = (g: Grafcet, id: string, kind: Node['kind'], where: Whe
 /** Éléments minimum d'une nouvelle branche : une transition pour un lien OU, une étape pour un lien ET (divergence comme convergence). */
 const branchKind = (op: 'or' | 'and'): Node['kind'] => (op === 'or' ? 'trans' : 'step');
 
+/** Côté de la branche créée par une divergence ou une convergence : -1 à gauche, 1 à droite (par défaut : à droite de l'existant). */
+export interface SideOpt { side?: -1 | 1 }
+/** Insère `id` à la fin (droite) ou au début (gauche) d'une liste de branches. */
+function put(nodes: string[], id: string, side: -1 | 1 | undefined, rightByDefault: boolean): void {
+  if ((side ?? (rightByDefault ? 1 : -1)) === -1) nodes.unshift(id); else nodes.push(id);
+}
+
 /**
  * Ajoute une divergence OU/ET après l'élément `id`. Si des éléments suivent, ils forment la première branche
  * et une branche vide est ajoutée à droite. Si l'élément a déjà une divergence de même type, une branche est ajoutée.
  * Une divergence OU suit une étape, une divergence ET suit une transition (un intercalaire est ajouté si besoin).
  */
-export function addDivergence(P: Project, g: Grafcet, id: string, op: 'or' | 'and'): string | null {
+export function addDivergence(P: Project, g: Grafcet, id: string, op: 'or' | 'and', opts: SideOpt = {}): string | null {
   return trial(P, g, () => {
     let ix = indexOf(g);
     let loc = ix.node.get(id);
@@ -140,16 +147,25 @@ export function addDivergence(P: Project, g: Grafcet, id: string, op: 'or' | 'an
     if (isLast) {
       const e = ix.endUse.get(seq.id);
       if (e) {
-        if ('link' in e && e.role === 'base' && e.link.op === op) { const c = child(); e.link.nodes.push(c.id); return c.items[0]!.id; }
+        if ('link' in e && e.role === 'base' && e.link.op === op) { const c = child(); put(e.link.nodes, c.id, opts.side, true); return c.items[0]!.id; }
+        // Étape qui alimente déjà une convergence ET : la divergence OU s'intercale ; la voie d'origine devient une branche vide
+        // (qui rejoint toujours la convergence) et une branche à transition s'ouvre à côté.
+        if (op === 'or' && 'link' in e && e.role === 'node' && e.link.kind === 'conv') {
+          const hole = mkSeq(P, g, []);
+          e.link.nodes = e.link.nodes.map((n) => (n === seq.id ? hole.id : n));
+          const open = child();
+          g.links.push({ id: nextId(P, 'l'), kind: 'div', op, base: seq.id, nodes: [open.id, hole.id] });
+          return open.items[0]!.id;
+        }
         return null;
       }
       const c1 = child(), c2 = child();
       g.links.push({ id: nextId(P, 'l'), kind: 'div', op, base: seq.id, nodes: [c1.id, c2.id] });
-      return c1.items[0]!.id;
+      return (opts.side === 1 ? c2 : c1).items[0]!.id; // les deux branches sont neuves : on se place sur celle du côté choisi
     }
     const tail = splitSeq(P, g, seq, idx + 1);
     const c = child();
-    g.links.push({ id: nextId(P, 'l'), kind: 'div', op, base: seq.id, nodes: [tail.id, c.id] });
+    g.links.push({ id: nextId(P, 'l'), kind: 'div', op, base: seq.id, nodes: opts.side === -1 ? [c.id, tail.id] : [tail.id, c.id] });
     return c.items[0]!.id;
   });
 }
@@ -159,7 +175,7 @@ export function addDivergence(P: Project, g: Grafcet, id: string, op: 'or' | 'an
  * précèdent forment la première branche ; une branche à construire (vers le haut) est ajoutée à droite.
  * Une convergence OU précède une étape, une convergence ET précède une transition.
  */
-export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'and'): string | null {
+export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'and', opts: SideOpt = {}): string | null {
   return trial(P, g, () => {
     let ix = indexOf(g);
     const want: Node['kind'] = op === 'or' ? 'step' : 'trans'; // nature du premier élément de la base
@@ -169,7 +185,7 @@ export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'a
     if (hole && !hole.items.length) {
       const base = mkSeq(P, g, [mk(P, g, want)]);
       const c = mkSeq(P, g, [mk(P, g, endKind)]);
-      g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: base.id, nodes: [hole.id, c.id] });
+      g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: base.id, nodes: opts.side === -1 ? [c.id, hole.id] : [hole.id, c.id] });
       return c.items[0]!.id;
     }
     const loc = ix.node.get(id);
@@ -179,7 +195,7 @@ export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'a
     // Sélection = début d'une base de même type : on ajoute simplement une branche à cette convergence.
     if (loc.idx === 0 && loc.item.kind === want) {
       const su = ix.startUse.get(seq.id);
-      if (su && su.role === 'base' && su.link.op === op) { const c = child(); su.link.nodes.push(c.id); return c.items[0]!.id; }
+      if (su && su.role === 'base' && su.link.op === op) { const c = child(); put(su.link.nodes, c.id, opts.side, true); return c.items[0]!.id; }
     }
     // Sinon la barre se place juste APRÈS l'élément sélectionné : celui-ci (ou l'élément qui le suit) termine la branche existante.
     let e = loc.idx + (loc.item.kind === endKind ? 0 : 1);
@@ -189,8 +205,28 @@ export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'a
     e++;
     const tail = splitSeq(P, g, seq, e);
     const c = child();
-    g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: tail.id, nodes: [seq.id, c.id] });
+    g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: tail.id, nodes: opts.side === -1 ? [c.id, seq.id] : [seq.id, c.id] });
     return c.items[0]!.id;
+  });
+}
+
+/**
+ * Alternative qui se referme sur une synchronisation (étape partagée) : après la dernière étape `id` d'une séquence libre,
+ * divergence OU dont une branche (transition) reste ouverte et l'autre est vide ; cette branche vide rejoint, avec une
+ * nouvelle étape, une convergence ET suivie d'une transition. Renvoie l'étape ajoutée.
+ */
+export function addOrAndJoin(P: Project, g: Grafcet, id: string): string | null {
+  return trial(P, g, () => {
+    const ix = indexOf(g);
+    const loc = ix.node.get(id);
+    if (!loc || loc.item.kind !== 'step' || loc.idx !== loc.seq.items.length - 1 || ix.endUse.has(loc.seq.id)) return null;
+    const open = mkSeq(P, g, [mk(P, g, 'trans')]);
+    const hole = mkSeq(P, g, []);
+    const base = mkSeq(P, g, [mk(P, g, 'trans')]);
+    const other = mkSeq(P, g, [mk(P, g, 'step')]);
+    g.links.push({ id: nextId(P, 'l'), kind: 'div', op: 'or', base: loc.seq.id, nodes: [open.id, hole.id] });
+    g.links.push({ id: nextId(P, 'l'), kind: 'conv', op: 'and', base: base.id, nodes: [hole.id, other.id] });
+    return other.items[0]!.id;
   });
 }
 
@@ -252,14 +288,16 @@ export function resolveLink(g: Grafcet, sel: string): Anchor | null {
 }
 
 /** Ajoute une branche à gauche (side < 0) ou à droite d'un lien (ou de la branche sélectionnée) ; renvoie l'id de son premier élément. */
-export function addBranch(P: Project, g: Grafcet, sel: string, side: -1 | 1): string | null {
+export function addBranch(P: Project, g: Grafcet, sel: string, side: -1 | 1, opts: { empty?: boolean } = {}): string | null {
   return trial(P, g, () => {
     const a = resolveLink(g, sel);
     if (!a) return null;
-    const c = mkSeq(P, g, [mk(P, g, branchKind(a.link.op))]);
+    // Branche vide : seulement dans une divergence OU (elle pourra rejoindre une convergence ET ou rester un emplacement « X »).
+    if (opts.empty && (a.link.kind !== 'div' || a.link.op !== 'or')) return null;
+    const c = mkSeq(P, g, opts.empty ? [] : [mk(P, g, branchKind(a.link.op))]);
     const at = a.seq && a.link.nodes.includes(a.seq.id) ? a.link.nodes.indexOf(a.seq.id) + (side < 0 ? 0 : 1) : side < 0 ? 0 : a.link.nodes.length;
     a.link.nodes.splice(at, 0, c.id);
-    return c.items[0]!.id;
+    return c.items[0]?.id ?? c.id;
   });
 }
 
@@ -320,15 +358,26 @@ export function connect(P: Project, g: Grafcet, a: string, b: string): string | 
   return null;
 }
 
-/** Réunit deux fins de séquence libres en une convergence (OU si elles finissent par une transition, ET par une étape) ; la séquence aval est à construire. */
+/**
+ * Réunit deux fins de séquence libres en une convergence (OU si elles finissent par une transition, ET par une étape) ; la séquence aval
+ * est à construire. Un emplacement vide (« X », sans fin utilisée) peut être l'une des deux fins : il prend le type de l'autre.
+ */
 export function mergeEnds(P: Project, g: Grafcet, a: string, b: string): string | null {
   return trial(P, g, () => {
     const ix = indexOf(g);
-    const la = ix.node.get(a), lb = ix.node.get(b);
-    if (!la || !lb || la.seq === lb.seq || last(la.seq)!.id !== a || last(lb.seq)!.id !== b || la.item.kind !== lb.item.kind) return null;
-    const op = la.item.kind === 'trans' ? 'or' : 'and';
-    const base = mkSeq(P, g, [mk(P, g, alternate(la.item.kind))]);
-    g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: base.id, nodes: [la.seq.id, lb.seq.id] });
+    const end = (id: string): { seq: Seq; kind: Node['kind'] | null } | null => {
+      const n = ix.node.get(id);
+      if (n) return last(n.seq)!.id === id ? { seq: n.seq, kind: n.item.kind } : null;
+      const q = ix.seq.get(id);
+      return q && !q.items.length ? { seq: q, kind: null } : null;
+    };
+    const A = end(a), B = end(b);
+    if (!A || !B || A.seq === B.seq) return null;
+    const kind = A.kind ?? B.kind;
+    if (!kind || (A.kind && B.kind && A.kind !== B.kind)) return null;
+    const op = kind === 'trans' ? 'or' : 'and';
+    const base = mkSeq(P, g, [mk(P, g, alternate(kind))]);
+    g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: base.id, nodes: [A.seq.id, B.seq.id] });
     return base.items[0]!.id;
   });
 }
@@ -471,6 +520,10 @@ export interface Capabilities {
   removeJump: boolean;
   branch: boolean;
   removeBranch: boolean;
+  /** Divergence OU + convergence ET en un geste (étape partagée). */
+  orAnd: boolean;
+  /** Ajouter une branche vide à la divergence OU de la sélection. */
+  emptyBranch: boolean;
   move: boolean;
 }
 
@@ -478,7 +531,7 @@ export function capabilities(g: Grafcet, sel: string | null): Capabilities {
   const off = { before: false, after: false };
   const c: Capabilities = {
     insert: { step: { ...off }, trans: { ...off } }, div: { or: false, and: false }, conv: { or: false, and: false },
-    remove: false, removeLink: false, jump: false, removeJump: false, branch: false, removeBranch: false, move: false,
+    remove: false, orAnd: false, emptyBranch: false, removeLink: false, jump: false, removeJump: false, branch: false, removeBranch: false, move: false,
   };
   if (!sel) return c;
   const ix = indexOf(g);
@@ -493,6 +546,7 @@ export function capabilities(g: Grafcet, sel: string | null): Capabilities {
     }
     c.remove = probe(g, (_P, x) => (removeNode(x, sel).ok ? true : null));
     c.jump = probe(g, (P, x) => addJump(P, x, sel));
+    c.orAnd = probe(g, (P, x) => addOrAndJoin(P, x, sel));
   }
   if (isSeq) {
     c.remove = true;
@@ -502,6 +556,7 @@ export function capabilities(g: Grafcet, sel: string | null): Capabilities {
   c.removeJump = ix.jump.has(sel);
   const a = resolveLink(g, sel);
   c.branch = !!a;
+  c.emptyBranch = !!a && probe(g, (P, x) => addBranch(P, x, sel, 1, { empty: true }));
   c.removeBranch = !!a && !!a.seq && a.link.nodes.includes(a.seq.id);
   c.move = c.removeBranch;
   return c;

@@ -5,7 +5,7 @@ import { KEYMAP, T, lang } from '../i18n';
 import { useUiStore } from '../stores/ui';
 
 const ui = useUiStore();
-const { sim, sel, caps, selText, selItem, selEmpty, selEnds, selBranch, selLink, selJump, insertWhere, pending } = storeToRefs(ui);
+const { sim, sel, caps, branchSide, selText, selItem, selEmpty, selEnds, selBranch, selLink, selJump, insertWhere, pending } = storeToRefs(ui);
 const key = (k: keyof (typeof KEYMAP)['fr']) => KEYMAP[lang.value][k];
 const can = (v: boolean | undefined) => !!v;
 const where = () => (selEmpty.value ? 'after' : insertWhere.value);
@@ -74,10 +74,16 @@ const pendingText = () => (pending.value ? T('pending_' + pending.value.kind) : 
         <button class="tb" :disabled="!can(caps.insert.trans[where()])" @click="ui.insertKind('trans')" :aria-keyshortcuts="key('trans')"><kbd aria-hidden="true">{{ key('trans') }}</kbd><span class="l">{{ T('k_trans') }}</span></button>
       </div>
 
-      <div v-if="caps.div.or || caps.div.and" class="tb-group" role="group" :aria-label="T('tb_div')" :title="T('tb_div_hint')">
+      <div v-if="caps.div.or || caps.div.and || caps.conv.or || caps.conv.and || caps.emptyBranch" class="tb-group" role="group" :aria-label="T('tb_side_aria')" :title="T('tb_side_hint')">
+        <span class="tb-title">{{ T('tb_side') }}</span>
+        <button class="tb" type="button" :aria-pressed="branchSide === -1" :class="{ on: branchSide === -1 }" @click="branchSide = -1"><span class="l" aria-hidden="true">◀</span><span class="sr">{{ T('side_left') }}</span></button>
+        <button class="tb" type="button" :aria-pressed="branchSide === 1" :class="{ on: branchSide === 1 }" @click="branchSide = 1"><span class="l" aria-hidden="true">▶</span><span class="sr">{{ T('side_right') }}</span></button>
+      </div>
+      <div v-if="caps.div.or || caps.div.and || caps.orAnd" class="tb-group" role="group" :aria-label="T('tb_div')" :title="T('tb_div_hint')">
         <span class="tb-title">{{ T('tb_div_short') }}</span>
         <button v-if="caps.div.or" class="tb" @click="ui.addLinkAt('div', 'or')" :aria-keyshortcuts="key('or')"><i class="ico ico-or" aria-hidden="true"></i><kbd aria-hidden="true">{{ key('or') }}</kbd><span class="l">{{ T('op_or') }}</span></button>
         <button v-if="caps.div.and" class="tb" @click="ui.addLinkAt('div', 'and')" :aria-keyshortcuts="key('and')"><i class="ico ico-and" aria-hidden="true"></i><kbd aria-hidden="true">{{ key('and') }}</kbd><span class="l">{{ T('op_and') }}</span></button>
+        <button v-if="caps.orAnd" class="tb" :title="T('tb_or_and_hint')" @click="ui.addOrAndSel()"><span class="l">{{ T('tb_or_and') }}</span></button>
       </div>
       <div v-if="caps.conv.or || caps.conv.and" class="tb-group" role="group" :aria-label="T('tb_conv')" :title="T('tb_conv_hint')">
         <span class="tb-title">{{ T('tb_conv_short') }}</span>
@@ -85,12 +91,12 @@ const pendingText = () => (pending.value ? T('pending_' + pending.value.kind) : 
         <button v-if="caps.conv.and" class="tb" @click="ui.addLinkAt('conv', 'and')" :aria-keyshortcuts="'Shift+' + key('and')"><i class="ico ico-and" aria-hidden="true"></i><kbd aria-hidden="true">{{ T('kbd_shift') }}+{{ key('and') }}</kbd><span class="l">{{ T('op_and') }}</span></button>
       </div>
 
-      <div v-if="caps.jump || (selItem && (selEnds.last || selEnds.first))" class="tb-group" role="group" :aria-label="T('tb_join')">
+      <div v-if="caps.jump || (selItem && (selEnds.last || selEnds.first)) || selEmpty" class="tb-group" role="group" :aria-label="T('tb_join')">
         <span class="tb-title">{{ T('tb_join') }}</span>
         <button v-if="caps.jump" class="tb" :title="T('tb_jump_hint')" @click="ui.addJumpSel()" :aria-keyshortcuts="key('jump')"><kbd aria-hidden="true">{{ key('jump') }}</kbd><span class="l">{{ T('k_jump') }}</span></button>
         <button v-if="caps.jump" class="tb" :title="T('tb_jump_to_hint')" @click="ui.startPending('jump')"><span class="l">{{ T('tb_jump_to') }}</span></button>
         <button v-if="selItem && selEnds.last" class="tb" :title="T('tb_connect_hint')" @click="ui.startPending('connect')" :aria-keyshortcuts="key('link')"><kbd aria-hidden="true">{{ key('link') }}</kbd><span class="l">{{ T('tb_connect') }}</span></button>
-        <button v-if="selItem && selEnds.last" class="tb" :title="T('tb_merge_ends_hint')" @click="ui.startPending('mergeEnds')"><span class="l">{{ T('tb_merge_ends') }}</span></button>
+        <button v-if="(selItem && selEnds.last) || selEmpty" class="tb" :title="T('tb_merge_ends_hint')" @click="ui.startPending('mergeEnds')"><span class="l">{{ T('tb_merge_ends') }}</span></button>
         <button v-if="selItem && selEnds.first" class="tb" :title="T('tb_merge_starts_hint')" @click="ui.startPending('mergeStarts')"><span class="l">{{ T('tb_merge_starts') }}</span></button>
       </div>
 
@@ -100,6 +106,7 @@ const pendingText = () => (pending.value ? T('pending_' + pending.value.kind) : 
         <button class="tb" :title="T('branch_r')" :aria-label="T('branch_add') + ' ' + T('branch_r').toLowerCase()" @click="ui.addBranch(1)"><span class="l" aria-hidden="true">▶ +</span></button>
         <button v-if="ui.canMoveBranch(-1)" class="tb" :title="T('branch_move_l')" :aria-label="T('branch_move_l')" @click="ui.moveBranch(-1)"><span class="l" aria-hidden="true">←</span></button>
         <button v-if="ui.canMoveBranch(1)" class="tb" :title="T('branch_move_r')" :aria-label="T('branch_move_r')" @click="ui.moveBranch(1)"><span class="l" aria-hidden="true">→</span></button>
+        <button v-if="caps.emptyBranch" class="tb" :title="T('branch_empty_hint')" @click="ui.addBranch(branchSide, true)"><span class="l">{{ T('branch_empty') }}</span></button>
         <button v-if="caps.removeBranch" class="tb" @click="ui.delBranch()"><span class="l">{{ T('branch_del') }}</span></button>
       </div>
     </div>

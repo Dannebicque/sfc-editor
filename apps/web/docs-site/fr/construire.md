@@ -41,12 +41,21 @@ La commande **Convergence OU** ou **ET** (<kbd>Maj</kbd>+<kbd>O</kbd> ou <kbd>Ma
 
 ## Branche vide qui rejoint une convergence
 
-Dans une divergence en OU, une branche peut ne contenir aucun élément et aller directement vers une convergence en ET, où elle retrouve une autre étape (une étape qui a deux transitions de sortie, dont une partagée avec une autre branche).
+Une branche d'une divergence en OU peut ne contenir aucun élément (un emplacement « X ») et aller directement vers une convergence en ET. C'est le cas d'une étape qui a deux transitions de sortie, dont une est partagée avec une autre étape.
 
-1. Après la divergence OU, sélectionnez la transition de la branche à vider et appuyez sur <kbd>Suppr</kbd> : un emplacement vide (« X ») la remplace.
-2. Sélectionnez cet emplacement et choisissez **Convergence ET** (<kbd>Maj</kbd>+<kbd>A</kbd>). Une seconde branche, à construire, apparaît à côté, avec la barre et la transition qui suit.
+**En un geste.** Sélectionnez la dernière étape d'une séquence et cliquez sur **OU + ET** : l'éditeur crée la divergence OU (une branche avec sa transition, une branche vide), la convergence ET qui joint la branche vide à une nouvelle étape, et la transition qui suit.
+
+**À partir d'un schéma existant**, selon ce que vous avez déjà :
+
+- **Une convergence ET existe** : sélectionnez l'étape qui l'alimente et choisissez **Divergence OU**. La divergence s'intercale ; la voie d'origine devient une branche vide qui rejoint toujours la convergence.
+- **Une divergence OU existe** : sélectionnez une de ses branches et cliquez sur **Branche vide** (groupe Branches). Une branche sans élément est ajoutée à droite, sans toucher aux transitions existantes.
+- **Une étape existe déjà** (par exemple l'étape 12) : sélectionnez l'emplacement vide, cliquez sur **Fusionner les fins**, puis sur cette étape. Elles se rejoignent en une convergence, ET pour une étape, OU pour une transition. Cela marche aussi dans l'autre sens, depuis l'étape vers l'emplacement vide.
+
+On peut aussi vider une branche en supprimant sa transition (<kbd>Suppr</kbd>), puis choisir **Convergence ET** sur l'emplacement vide.
 
 ## Gérer les branches
+
+Le sélecteur **Nouvelle branche** (◀ ▶) de la barre de commandes choisit de quel côté arrive la branche créée par une divergence, une convergence ou un bouton **Branche vide**. Par défaut, à droite.
 
 Sélectionnez une barre ou un élément d'une branche : vous pouvez ajouter une branche à gauche ou à droite, déplacer la branche, ou la supprimer.
 
