@@ -842,8 +842,17 @@
   "acc_account": "My account",
   "menu_prefs": "Preferences",
   "menu_prefs_t": "Language and theme",
-  "tb_hint_empty": "Empty slot: insert a step or a transition, or end this branch with a convergence (Shift+O or Shift+A) to join it to another one.",
+  "tb_hint_empty": "Empty slot: insert a step or a transition, join it to another branch end with “Merge ends” (convergence), or end it with a convergence (Shift+O or Shift+A).",
   "tb_hint_middle": "This element is in the middle of a branch: to join it to another branch, select its last step or transition (Connect and Merge ends only work at the end of a branch).",
   "tb_hint_end_step": "End of branch (step): “Merge ends” with another step creates an AND convergence; “Connect to…” attaches it to an existing element.",
-  "tb_hint_end_trans": "End of branch (transition): “Merge ends” with another transition creates an OR convergence; “Connect to…” attaches it to an existing element."
+  "tb_hint_end_trans": "End of branch (transition): “Merge ends” with another transition creates an OR convergence; “Connect to…” attaches it to an existing element.",
+  "tb_or_and": "OR + AND",
+  "tb_or_and_hint": "After the step: an OR divergence whose empty branch joins, with a new step, an AND convergence followed by a transition (a step shared by two transitions)",
+  "branch_empty": "Empty branch",
+  "branch_empty_hint": "Adds an element-less branch on the chosen side: it can join an AND convergence (Merge ends) or stay an empty slot",
+  "tb_side": "New branch",
+  "tb_side_aria": "Side of the new branch",
+  "tb_side_hint": "Side where a divergence, convergence or empty branch adds its new branch",
+  "side_left": "On the left",
+  "side_right": "On the right"
 }

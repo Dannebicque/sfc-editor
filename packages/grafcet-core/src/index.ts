@@ -4,7 +4,7 @@ export {
   type GraphIndex, type FlatGraph, type FlatNode, type FlatLink,
 } from './graph';
 export {
-  insertNode, canInsert, addDivergence, addConvergence, removeNode, removeLink, removeSeq, addBranch, removeBranch, moveBranch,
+  insertNode, canInsert, addDivergence, addConvergence, addOrAndJoin, type SideOpt, removeNode, removeLink, removeSeq, addBranch, removeBranch, moveBranch,
   connect, mergeEnds, mergeStarts, addJump, jumpTargets, setJumpTarget, removeJump, newSeq, addOpenLink, renumber, numberTransitions, newGrafcet,
   duplicateGrafcet, resolveLink, stats, capabilities, probe, tidy, nextId, mkStep, mkTrans, INSERT_KINDS, type RemoveResult, type Capabilities, type Anchor,
 } from './edit';

@@ -1,7 +1,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { defineStore, storeToRefs } from 'pinia';
 import {
-  addBranch as addBranchCmd, addConvergence, addDivergence, addJump, addOpenLink, capabilities, connect, describeId, findNode, indexOf, insertNode,
+  addBranch as addBranchCmd, addConvergence, addOrAndJoin, addDivergence, addJump, addOpenLink, capabilities, connect, describeId, findNode, indexOf, insertNode,
   jumpTargets as jumpTargetsOf, mergeEnds, mergeStarts, moveBranch as moveBranchCmd, newSeq, nodesOf, parseRecept, removeBranch, removeJump, removeLink,
   removeNode, removeSeq, renumber, resolveLink, setJumpTarget, type Node, type Capabilities, type Grafcet,
 } from '@grafcet/core';
@@ -43,6 +43,8 @@ export const useUiStore = defineStore('ui', () => {
   const limitHit = ref<'grafcets' | 'steps' | null>(null);
   /** Côté d'insertion choisi pour les éléments simples (les blocs imposent le leur : barre = avant, convergence = après). */
   const insertWhere = ref<InsertWhere>('after');
+  /** Côté où va la nouvelle branche d'une divergence, d'une convergence ou d'une branche vide : -1 gauche, 1 droite. */
+  const branchSide = ref<-1 | 1>(1);
   const sim = reactive({ on: false, active: [] as string[], root: '', frozen: [] as string[] });
 
   /* ----- annonces pour lecteurs d'écran ----- */
@@ -164,9 +166,17 @@ export const useUiStore = defineStore('ui', () => {
   /** Divergence (après l'élément) ou convergence (avant l'élément), en OU ou en ET. */
   function addLinkAt(kind: 'div' | 'conv', op: 'or' | 'and'): void {
     if (!sel.value || sim.on) return;
-    const target = sel.value;
-    const id = project.mutate((g, P) => (kind === 'div' ? addDivergence(P, g, target, op) : addConvergence(P, g, target, op)));
+    const target = sel.value, side = branchSide.value;
+    const id = project.mutate((g, P) => (kind === 'div' ? addDivergence(P, g, target, op, { side }) : addConvergence(P, g, target, op, { side })));
     if (!id) { announce(T('a_impossible', { k: T('k_' + kind + '_' + op) })); return; }
+    after(id, 'a_link_added');
+  }
+  /** Divergence OU + convergence ET en un geste, après l'étape sélectionnée. */
+  function addOrAndSel(): void {
+    if (!sel.value || sim.on) return;
+    const target = sel.value;
+    const id = project.mutate((g, P) => addOrAndJoin(P, g, target));
+    if (!id) { announce(T('a_impossible', { k: T('tb_or_and') })); return; }
     after(id, 'a_link_added');
   }
   function addJumpSel(): void {
@@ -220,10 +230,10 @@ export const useUiStore = defineStore('ui', () => {
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     });
   }
-  function addBranch(side: -1 | 1): void {
+  function addBranch(side: -1 | 1, empty = false): void {
     const base = sel.value;
     if (!base) return;
-    const id = project.mutate((g, P) => addBranchCmd(P, g, base, side));
+    const id = project.mutate((g, P) => addBranchCmd(P, g, base, side, { empty }));
     if (!id) return;
     sel.value = id;
     nextTick(() => viewStore.reveal(id));
@@ -250,7 +260,8 @@ export const useUiStore = defineStore('ui', () => {
   type PendingKind = 'connect' | 'jump' | 'mergeEnds' | 'mergeStarts';
   const pending = ref<{ kind: PendingKind; from: string } | null>(null);
   function startPending(kind: PendingKind): void {
-    if (!sel.value || sim.on || !selItem.value) return;
+    // Un emplacement vide (« X ») peut être joint à une autre fin de branche (« Fusionner les fins »).
+    if (!sel.value || sim.on || !(selItem.value || (kind === 'mergeEnds' && selEmpty.value))) return;
     pending.value = { kind, from: sel.value };
     announce(T('a_pending_' + kind));
     nextTick(focusHost); // la barre d'outils change : le clavier reprend dans le dessin pour choisir la cible
@@ -259,7 +270,8 @@ export const useUiStore = defineStore('ui', () => {
   function completePending(to: string): void {
     const p = pending.value;
     if (!p) return;
-    if (!ix.value.node.has(to)) { announce(T('a_pending_need_node')); return; }
+    const hole = ix.value.seq.get(to);
+    if (!ix.value.node.has(to) && !(p.kind === 'mergeEnds' && hole && !hole.items.length)) { announce(T('a_pending_need_node')); return; }
     const run = (g: Parameters<Parameters<typeof project.mutate>[0]>[0], P: Parameters<Parameters<typeof project.mutate>[0]>[1]) =>
       p.kind === 'connect' ? connect(P, g, p.from, to)
       : p.kind === 'jump' ? addJump(P, g, p.from, to)
@@ -707,9 +719,9 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   return {
-    sel, tab, tabs, dataDialog, symbolsOpen, exportExcluded, previewSvg, exportGrafcets, exportAll, toggleExport, selectExport, downloadSvg, downloadPng, printPdf, linkedNum, linkedIn, sharedNum, citingActive, citedIn, theme, themeLabel, dataView, limitHit, sim, liveMsg, announce, insertWhere, whereNow,
+    sel, tab, tabs, branchSide, dataDialog, symbolsOpen, exportExcluded, previewSvg, exportGrafcets, exportAll, toggleExport, selectExport, downloadSvg, downloadPng, printPdf, linkedNum, linkedIn, sharedNum, citingActive, citedIn, theme, themeLabel, dataView, limitHit, sim, liveMsg, announce, insertWhere, whereNow,
     selItem, selEnds, selLink, selJump, selEmpty, selBranch, selText, selShort, caps, slotPos, jumpTargets, recFb, tokens, pending,
-    moveBranch, canMoveBranch, insertKind, addLinkAt, addJumpSel, removeSel, setField, setAction, addAction, delAction, addToken, addBranch, delBranch, setJump,
+    moveBranch, canMoveBranch, insertKind, addLinkAt, addOrAndSel, addJumpSel, removeSel, setField, setAction, addAction, delAction, addToken, addBranch, delBranch, setJump,
     startPending, cancelPending, completePending, addFree, doRenumber,
     openG, addGrafcet, dupGrafcet, delGrafcet, newProject,
     pick, pickFromText, focusHost, onHostFocus, goIssue, onKey,

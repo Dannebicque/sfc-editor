@@ -842,8 +842,17 @@
   "acc_account": "Mon compte",
   "menu_prefs": "Préférences",
   "menu_prefs_t": "Langue et thème",
-  "tb_hint_empty": "Emplacement vide : insérez une étape ou une transition, ou terminez cette branche par une convergence (Maj+O ou Maj+A) pour la rejoindre à une autre.",
+  "tb_hint_empty": "Emplacement vide : insérez une étape ou une transition, ou joignez-le à une autre fin de branche avec « Fusionner les fins » (convergence), ou terminez-le par une convergence (Maj+O ou Maj+A).",
   "tb_hint_middle": "Cet élément est au milieu d’une branche : pour la relier à une autre, sélectionnez sa dernière étape ou transition (Relier et Fusionner les fins n’agissent qu’en bout de branche).",
   "tb_hint_end_step": "Fin de branche (étape) : « Fusionner les fins » avec une autre étape crée une convergence ET ; « Relier à… » la rattache à un élément existant.",
-  "tb_hint_end_trans": "Fin de branche (transition) : « Fusionner les fins » avec une autre transition crée une convergence OU ; « Relier à… » la rattache à un élément existant."
+  "tb_hint_end_trans": "Fin de branche (transition) : « Fusionner les fins » avec une autre transition crée une convergence OU ; « Relier à… » la rattache à un élément existant.",
+  "tb_or_and": "OU + ET",
+  "tb_or_and_hint": "Après l’étape : divergence OU dont une branche est vide et rejoint, avec une nouvelle étape, une convergence ET suivie d’une transition (étape partagée entre deux transitions)",
+  "branch_empty": "Branche vide",
+  "branch_empty_hint": "Ajoute une branche sans élément, du côté choisi : elle pourra rejoindre une convergence ET (Fusionner les fins) ou rester un emplacement vide",
+  "tb_side": "Nouvelle branche",
+  "tb_side_aria": "Côté de la nouvelle branche",
+  "tb_side_hint": "Côté où la divergence, la convergence ou la branche vide ajoute sa nouvelle branche",
+  "side_left": "À gauche",
+  "side_right": "À droite"
 }

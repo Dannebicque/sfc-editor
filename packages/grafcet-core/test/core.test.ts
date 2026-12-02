@@ -1,7 +1,7 @@
 import { describe as suite, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  addBranch, addConvergence, addDivergence, addJump, capabilities, checkGraph, connect, createExpansion, describeId, docOrder, duplicateGrafcet,
+  addBranch, addConvergence, addDivergence, addOrAndJoin, addJump, capabilities, checkGraph, connect, createExpansion, describeId, docOrder, duplicateGrafcet,
   flatten, tidy, indexOf, insertNode, mergeEnds, mergeStarts, migrateProject, newGrafcet, nodesOf, parseRecept, provablyExclusive, referencesTo,
   removeBranch, removeJump, removeLink, removeNode, renumber, setMacro, stats, syncLinks, treeToGraph, validateGrafcet,
   type Grafcet, type Node, type Project, type TreeGrafcet,
@@ -584,5 +584,152 @@ suite('convergence sur un emplacement vide', () => {
     const conv = g.links.find((l) => l.kind === 'conv')!;
     expect(conv.nodes).toContain(second);
     expect(flatten(g).links.some((l) => l.from === s1 && l.to === g.seqs.find((q) => q.id === conv.base)!.items[0]!.id)).toBe(true);
+  });
+});
+
+suite('divergence OU + convergence ET en un geste', () => {
+  it('crée le schéma de l\'étape partagée à partir d\'une étape finale', () => {
+    const P = proj();
+    const g = newGrafcet(P, 'g');
+    const s0 = nodesOf(g)[0]!.id;
+    expect(capabilities(g, s0).orAnd).toBe(true);
+    const step = addOrAndJoin(P, g, s0);
+    expect(step).toBeTruthy();
+    expect(checkGraph(g)).toBeNull();
+    expect(g.links.map((l) => l.kind + l.op).sort()).toEqual(['convand', 'divor']);
+    const s = nodesOf(g).filter((n) => n.kind === 'step').length, t = nodesOf(g).filter((n) => n.kind === 'trans').length;
+    expect([s, t]).toEqual([2, 2]);
+    // l'étape de départ n'a plus de fin libre : la commande disparaît
+    expect(capabilities(g, s0).orAnd).toBe(false);
+  });
+});
+
+suite('modifier un schéma existant (OU / ET déjà présents)', () => {
+  /** 0 ─t─ 1, divergence OU sur 1 : branches [t | t'] ; t' supprimée → emplacement vide. */
+  const withHole = () => {
+    const P = proj();
+    const g = newGrafcet(P, 'g');
+    const s0 = nodesOf(g)[0]!.id;
+    const t = insertNode(P, g, s0, 'trans', 'after')!;
+    const s1 = insertNode(P, g, t, 'step', 'after')!;
+    addDivergence(P, g, s1, 'or');
+    const hole = g.links[0]!.nodes[1]!;
+    removeNode(g, g.seqs.find((q) => q.id === hole)!.items[0]!.id);
+    return { P, g, s1, hole };
+  };
+  const freeStep = (g: Grafcet, id: string) => g.seqs.push({ id: 'qfree', items: [S(id, '12')] });
+
+  it('1. « Fusionner les fins » accepte un emplacement vide, dans les deux sens', () => {
+    for (const reverse of [false, true]) {
+      const { P, g, hole } = withHole();
+      freeStep(g, 'free12');
+      const r = reverse ? mergeEnds(P, g, hole, 'free12') : mergeEnds(P, g, 'free12', hole);
+      expect(r).toBeTruthy();
+      expect(checkGraph(g)).toBeNull();
+      const conv = g.links.find((l) => l.kind === 'conv')!;
+      expect(conv.op).toBe('and');
+      expect(conv.nodes).toEqual(reverse ? [hole, 'qfree'] : ['qfree', hole]);
+    }
+    // deux emplacements vides : rien à dire sur le type de la convergence
+    const { P, g, hole } = withHole();
+    g.seqs.push({ id: 'qempty', items: [] });
+    expect(mergeEnds(P, g, hole, 'qempty')).toBeNull();
+  });
+
+  it('2. ajoute une branche vide à une divergence OU, pas à une divergence ET', () => {
+    const { P, g, s1 } = withHole();
+    expect(capabilities(g, s1).emptyBranch).toBe(true); // l'étape de base d'une divergence OU l'accepte aussi
+    const link = g.links[0]!;
+    const before = link.nodes.length;
+    const id = addBranch(P, g, link.nodes[0]!, 1, { empty: true });
+    expect(id).toBeTruthy();
+    expect(link.nodes).toHaveLength(before + 1);
+    expect(g.seqs.find((q) => q.id === id)!.items).toHaveLength(0);
+    expect(checkGraph(g)).toBeNull();
+    // divergence ET : refusée
+    const P2 = proj();
+    const h = newGrafcet(P2, 'h');
+    const t0 = insertNode(P2, h, nodesOf(h)[0]!.id, 'trans', 'after')!;
+    addDivergence(P2, h, t0, 'and');
+    const andLink = h.links.find((l) => l.op === 'and')!;
+    expect(addBranch(P2, h, andLink.nodes[0]!, 1, { empty: true })).toBeNull();
+    expect(capabilities(h, andLink.nodes[0]!).emptyBranch).toBe(false);
+  });
+
+  it('3. divergence OU sur une étape qui alimente déjà une convergence ET', () => {
+    const P = proj();
+    const g = newGrafcet(P, 'g');
+    const s0 = nodesOf(g)[0]!.id;
+    const t = insertNode(P, g, s0, 'trans', 'after')!;
+    const s1 = insertNode(P, g, t, 'step', 'after')!;
+    expect(addConvergence(P, g, s1, 'and')).toBeTruthy();
+    expect(capabilities(g, s1).div.or).toBe(true);
+    const open = addDivergence(P, g, s1, 'or');
+    expect(open).toBeTruthy();
+    expect(checkGraph(g)).toBeNull();
+    const kinds = g.links.map((l) => l.kind + l.op).sort();
+    expect(kinds).toEqual(['convand', 'divor']);
+    const f = flatten(g).links;
+    const base = g.links.find((l) => l.kind === 'conv')!.base!;
+    const tBase = g.seqs.find((q) => q.id === base)!.items[0]!.id;
+    expect(f).toContainEqual({ from: s1, to: open });
+    expect(f).toContainEqual({ from: s1, to: tBase });
+  });
+});
+
+suite('côté de la nouvelle branche', () => {
+  const start = () => {
+    const P = proj();
+    const g = newGrafcet(P, 'g');
+    const s0 = nodesOf(g)[0]!.id;
+    const t = insertNode(P, g, s0, 'trans', 'after')!;
+    const s1 = insertNode(P, g, t, 'step', 'after')!;
+    return { P, g, s0, t, s1 };
+  };
+  const seqOf = (g: Grafcet, id: string) => g.seqs.find((q) => q.items.some((i) => i.id === id))!.id;
+
+  it('divergence sans suite : on se place sur la branche du côté choisi', () => {
+    for (const side of [-1, 1] as const) {
+      const { P, g, s1 } = start();
+      const id = addDivergence(P, g, s1, 'or', { side })!;
+      const nodes = g.links[0]!.nodes;
+      expect(seqOf(g, id)).toBe(nodes[side === -1 ? 0 : 1]);
+      expect(checkGraph(g)).toBeNull();
+    }
+  });
+
+  it('divergence avec suite : la suite reste d\'un côté, la nouvelle branche de l\'autre', () => {
+    for (const side of [-1, 1] as const) {
+      const { P, g, s0 } = start();
+      const id = addDivergence(P, g, s0, 'or', { side })!; // s0 est suivie de t puis s1
+      const nodes = g.links[0]!.nodes;
+      expect(seqOf(g, id)).toBe(nodes[side === -1 ? 0 : 1]);
+      expect(g.seqs.find((q) => q.id === nodes[side === -1 ? 1 : 0])!.items.length).toBeGreaterThan(0);
+      expect(checkGraph(g)).toBeNull();
+    }
+  });
+
+  it('convergence : la branche à construire va à gauche ou à droite de l\'existante', () => {
+    for (const side of [-1, 1] as const) {
+      const { P, g, s1 } = start();
+      const mine = seqOf(g, s1);
+      const id = addConvergence(P, g, s1, 'and', { side })!;
+      const nodes = g.links[0]!.nodes;
+      expect(nodes.indexOf(seqOf(g, id))).toBe(side === -1 ? 0 : 1);
+      expect(nodes.indexOf(mine)).toBe(side === -1 ? 1 : 0);
+      expect(checkGraph(g)).toBeNull();
+    }
+  });
+
+  it('branche ajoutée à un lien existant : à l\'extrémité choisie', () => {
+    const { P, g, s1 } = start();
+    addDivergence(P, g, s1, 'or', { side: 1 });
+    const link = g.links[0]!;
+    const first = link.nodes[0]!;
+    const left = addDivergence(P, g, s1, 'or', { side: -1 })!;
+    expect(link.nodes[0]).toBe(seqOf(g, left));
+    expect(link.nodes[1]).toBe(first);
+    const right = addDivergence(P, g, s1, 'or', { side: 1 })!;
+    expect(link.nodes[link.nodes.length - 1]).toBe(seqOf(g, right));
   });
 });
