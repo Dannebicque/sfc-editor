@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { KEYMAP, T, lang } from '../i18n';
 import { useUiStore } from '../stores/ui';
@@ -27,6 +28,14 @@ const arrows = (e: KeyboardEvent): void => {
   e.preventDefault();
   all[j]?.focus();
 };
+/** Explication courte de ce que la sélection permet (ou pas) pour relier des branches : évite de deviner pourquoi une commande manque. */
+const hint = computed<string | null>(() => {
+  if (selEmpty.value) return 'tb_hint_empty';
+  const it = selItem.value;
+  if (!it || selLink.value || selJump.value) return null;
+  if (!selEnds.value.last) return 'tb_hint_middle';
+  return it.kind === 'step' ? 'tb_hint_end_step' : 'tb_hint_end_trans';
+});
 const pendingText = () => (pending.value ? T('pending_' + pending.value.kind) : '');
 </script>
 
@@ -94,6 +103,7 @@ const pendingText = () => (pending.value ? T('pending_' + pending.value.kind) : 
         <button v-if="caps.removeBranch" class="tb" @click="ui.delBranch()"><span class="l">{{ T('branch_del') }}</span></button>
       </div>
     </div>
+    <p v-if="hint" class="tb-hint">{{ T(hint) }}</p>
   </div>
   <div v-else-if="!sim.on" class="insbar toolbar">
     <span class="ins-none">{{ T('ins_help') }}</span>

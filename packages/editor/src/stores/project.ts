@@ -223,13 +223,32 @@ export const useProjectStore = defineStore('project', () => {
       return c.id;
     });
   }
+  /**
+   * Supprime le GRAFCET actif. Un projet garde toujours au moins un GRAFCET : supprimer le dernier le remplace par un GRAFCET vierge.
+   */
   function delGrafcet(): string | null {
-    if (project.value.grafcets.length < 2) return null;
     return mutate((g, P) => {
+      if (P.grafcets.length < 2) {
+        const fresh = newGrafcet(P, 'GRAFCET 1');
+        if (online.value) fresh.id = collabGrafcetId(P.gcount);
+        P.grafcets = [fresh];
+        return fresh.id;
+      }
       const i = P.grafcets.findIndex((x) => x.id === g.id);
       P.grafcets.splice(i, 1);
       return P.grafcets[Math.max(0, i - 1)]!.id;
     });
+  }
+
+  /** Projet vierge : un seul GRAFCET, réduit à son étape initiale. Annulable (l'historique est conservé). */
+  function newProject(): string | null {
+    if (online.value || readOnly.value) return null;
+    const next: Project = { name: T('proj_blank'), counter: 1, gcount: 1, grafcets: [] };
+    next.grafcets.push(newGrafcet(next, 'GRAFCET 1'));
+    replaceProject(next);
+    activeId.value = next.grafcets[0]!.id;
+    persist();
+    return activeId.value;
   }
 
   /** Quand la langue change, un projet resté identique à la démo est retraduit (l'historique est alors réinitialisé). */
@@ -247,6 +266,6 @@ export const useProjectStore = defineStore('project', () => {
   return {
     project, activeId, activeG, profile, setProfile, knownSteps, past, future, issues, issueErr, flat, stats, sums, varList,
     online, readOnly, limits, enterOnline, leaveOnline, applyRemote,
-    persist, mutate, undo, redo, replaceProject, renameGrafcet, renameProject, addGrafcet, dupGrafcet, delGrafcet, syncDemoLanguage,
+    persist, mutate, undo, redo, replaceProject, renameGrafcet, renameProject, addGrafcet, dupGrafcet, delGrafcet, newProject, syncDemoLanguage,
   };
 });

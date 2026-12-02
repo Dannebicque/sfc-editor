@@ -39,6 +39,13 @@ Dans une divergence en ET (double barre), **toutes** les branches démarrent ens
 
 La commande **Convergence OU** ou **ET** (<kbd>Maj</kbd>+<kbd>O</kbd> ou <kbd>Maj</kbd>+<kbd>A</kbd>) place une barre de convergence **sous** l'élément sélectionné : la séquence qui précède devient la première branche, une seconde branche apparaît à côté, à construire vers le haut.
 
+## Branche vide qui rejoint une convergence
+
+Dans une divergence en OU, une branche peut ne contenir aucun élément et aller directement vers une convergence en ET, où elle retrouve une autre étape (une étape qui a deux transitions de sortie, dont une partagée avec une autre branche).
+
+1. Après la divergence OU, sélectionnez la transition de la branche à vider et appuyez sur <kbd>Suppr</kbd> : un emplacement vide (« X ») la remplace.
+2. Sélectionnez cet emplacement et choisissez **Convergence ET** (<kbd>Maj</kbd>+<kbd>A</kbd>). Une seconde branche, à construire, apparaît à côté, avec la barre et la transition qui suit.
+
 ## Gérer les branches
 
 Sélectionnez une barre ou un élément d'une branche : vous pouvez ajouter une branche à gauche ou à droite, déplacer la branche, ou la supprimer.
@@ -58,7 +65,7 @@ Le menu **Plus ▾** crée une **nouvelle séquence** ou une divergence ou conve
 
 ## Plusieurs GRAFCET
 
-Un projet peut contenir plusieurs GRAFCET. La colonne de gauche permet d'en créer (**Nouveau**), de **Dupliquer** ou de **Supprimer** celui qui est ouvert. Son nom se modifie dans les propriétés quand rien n'est sélectionné dans le dessin (<kbd>Échap</kbd>).
+Un projet peut contenir plusieurs GRAFCET. La colonne de gauche permet d'en créer (**Nouveau**), de **Dupliquer** ou de **Supprimer** celui qui est ouvert. Supprimer le dernier GRAFCET le remplace par un GRAFCET vierge. Pour repartir de zéro, menu **Projet** > **Nouveau projet vierge** (annulable avec <kbd>Ctrl</kbd>+<kbd>Z</kbd>). Son nom se modifie dans les propriétés quand rien n'est sélectionné dans le dessin (<kbd>Échap</kbd>).
 
 Une réceptivité peut tester l'étape d'un autre GRAFCET, par exemple `X3`. L'onglet **Problèmes** liste ces synchronisations. Quand vous sélectionnez une étape, les GRAFCET qui la citent, ou qui contiennent le même numéro, sont signalés.
 

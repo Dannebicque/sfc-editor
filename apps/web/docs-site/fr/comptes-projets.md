@@ -44,6 +44,6 @@ Pour éviter les écrasements, **répartissez-vous les GRAFCET** :
 
 ## Mon compte et mes données
 
-En cliquant sur votre nom, vous pouvez changer votre nom ou votre mot de passe, **exporter vos données** et **supprimer votre compte**. La suppression est définitive : les projets partagés dont vous êtes propriétaire passent à un autre membre, les autres sont supprimés.
+En cliquant sur votre nom puis **Mon compte**, vous pouvez changer votre nom ou votre mot de passe, **exporter vos données** et **supprimer votre compte**. La suppression est définitive : les projets partagés dont vous êtes propriétaire passent à un autre membre, les autres sont supprimés.
 
 Un compte sans connexion pendant 24 mois est supprimé, après un e-mail d'avertissement envoyé 30 jours avant.

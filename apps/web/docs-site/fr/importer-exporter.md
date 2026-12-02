@@ -8,7 +8,7 @@ Le navigateur conserve **un seul projet local** à la fois (avec autant de GRAFC
 
 ## Exporter
 
-Cliquez sur **Exporter**, cochez les GRAFCET à inclure, choisissez un format puis téléchargez.
+Ouvrez le menu **Projet**, puis **Exporter**, cochez les GRAFCET à inclure, choisissez un format puis téléchargez.
 
 ![Fenêtre d'export : formats proposés (fichiers, images et PDF, autres), choix des GRAFCET et aperçu.](/docs-img/exporter.png "La fenêtre d'export.")
 
@@ -26,7 +26,7 @@ Pour les formats SFCEdit et PLCopen, lisez le **rapport de conversion** affiché
 
 ## Importer
 
-Cliquez sur **Importer**, puis :
+Ouvrez le menu **Projet**, puis **Importer**, puis :
 
 - **Ouvrir un fichier…** pour un projet SFC Editor (`.json`), un export SFCEdit ou PLCopen (`.xml`) ou une archive (`.zip`). Le format XML est reconnu automatiquement ;
 - **Ouvrir un dossier…** pour un projet enregistré dans un dossier ;
@@ -38,7 +38,7 @@ Vous venez de SFCEdit ? Importez votre fichier XML, puis contrôlez le dessin, l
 
 ## Partager par un lien
 
-Si l'installation le propose, **Partager** publie une **copie figée** du projet et donne un lien à communiquer.
+Si l'installation le propose, **Partager** (menu **Projet**) publie une **copie figée** du projet et donne un lien à communiquer.
 
 - Toute personne qui a le lien peut lire le projet : il n'y a pas de mot de passe. N'y mettez pas de données personnelles.
 - Vos modifications ultérieures ne changent pas la copie publiée.

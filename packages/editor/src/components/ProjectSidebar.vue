@@ -44,7 +44,7 @@ const val = (e: Event) => (e.target as HTMLInputElement).value;
     <div class="side-actions">
       <button class="btn solid" @click="ui.addGrafcet()"><Icon n="plus" />{{ T('add') }}</button>
       <button class="btn solid" @click="ui.dupGrafcet()"><Icon n="copy" />{{ T('dup') }}</button>
-      <button class="btn solid danger" :disabled="proj.grafcets.length < 2" @click="ui.delGrafcet()"><Icon n="trash" />{{ T('del') }}</button>
+      <button class="btn solid danger" :title="proj.grafcets.length < 2 ? T('del_last_t') : undefined" @click="ui.delGrafcet()"><Icon n="trash" />{{ T('del') }}</button>
     </div>
     <p class="side-note">{{ T('side_note') }}</p>
   </aside>

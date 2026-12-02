@@ -175,6 +175,19 @@ export interface FlatNode { id: string; kind: 'step' | 'trans'; num: string | nu
 export interface FlatLink { from: string; to: string; jump?: true }
 export interface FlatGraph { nodes: FlatNode[]; links: FlatLink[] }
 
+/**
+ * Dernier élément qui précède la fin d'une séquence. Une séquence vide (branche sans élément propre, par exemple une branche
+ * de divergence OU qui rejoint directement une convergence ET) est transparente : on remonte à la base de sa divergence.
+ */
+function tailOf(ix: GraphIndex, s: Seq | undefined, seen = new Set<string>()): Node | undefined {
+  if (!s || seen.has(s.id)) return undefined;
+  if (s.items.length) return last(s);
+  seen.add(s.id);
+  const u = ix.startUse.get(s.id);
+  if (!u || u.role !== 'child' || !u.link.base) return undefined;
+  return tailOf(ix, ix.seq.get(u.link.base), seen);
+}
+
 /** Graphe plat (étapes/transitions et liaisons) dérivé des séquences, des liens et des renvois. */
 export function flatten(g: Grafcet): FlatGraph {
   const ix = indexOf(g);
@@ -190,7 +203,7 @@ export function flatten(g: Grafcet): FlatGraph {
     for (const n of l.nodes) {
       const s = ix.seq.get(n);
       if (!s) continue;
-      if (l.kind === 'div') { const a = last(base), b = first(s); if (a && b) links.push({ from: a.id, to: b.id }); } else { const a = last(s), b = first(base); if (a && b) links.push({ from: a.id, to: b.id }); }
+      if (l.kind === 'div') { const a = tailOf(ix, base), b = first(s); if (a && b) links.push({ from: a.id, to: b.id }); } else { const a = tailOf(ix, s), b = first(base); if (a && b) links.push({ from: a.id, to: b.id }); }
     }
   }
   for (const j of g.jumps) {

@@ -162,10 +162,18 @@ export function addDivergence(P: Project, g: Grafcet, id: string, op: 'or' | 'an
 export function addConvergence(P: Project, g: Grafcet, id: string, op: 'or' | 'and'): string | null {
   return trial(P, g, () => {
     let ix = indexOf(g);
-    const loc = ix.node.get(id);
-    if (!loc) return null;
     const want: Node['kind'] = op === 'or' ? 'step' : 'trans'; // nature du premier élément de la base
     const endKind: Node['kind'] = want === 'step' ? 'trans' : 'step'; // nature du dernier élément d'une branche
+    // Emplacement vide (par ex. branche de divergence OU sans élément propre) : il devient lui-même une branche de la convergence.
+    const hole = ix.seq.get(id);
+    if (hole && !hole.items.length) {
+      const base = mkSeq(P, g, [mk(P, g, want)]);
+      const c = mkSeq(P, g, [mk(P, g, endKind)]);
+      g.links.push({ id: nextId(P, 'l'), kind: 'conv', op, base: base.id, nodes: [hole.id, c.id] });
+      return c.items[0]!.id;
+    }
+    const loc = ix.node.get(id);
+    if (!loc) return null;
     const { seq } = loc;
     const child = (): Seq => mkSeq(P, g, [mk(P, g, endKind)]);
     // Sélection = début d'une base de même type : on ajoute simplement une branche à cette convergence.
@@ -486,7 +494,10 @@ export function capabilities(g: Grafcet, sel: string | null): Capabilities {
     c.remove = probe(g, (_P, x) => (removeNode(x, sel).ok ? true : null));
     c.jump = probe(g, (P, x) => addJump(P, x, sel));
   }
-  if (isSeq) c.remove = true;
+  if (isSeq) {
+    c.remove = true;
+    for (const op of ['or', 'and'] as const) c.conv[op] = probe(g, (P, x) => addConvergence(P, x, sel, op));
+  }
   c.removeLink = ix.link.has(sel);
   c.removeJump = ix.jump.has(sel);
   const a = resolveLink(g, sel);
