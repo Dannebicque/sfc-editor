@@ -82,7 +82,7 @@ function view(v: View): string {
     case 'jump':
       if (v.line) return `<circle cx="${n(v.x)}" cy="${n(v.y + v.h / 2)}" r="3" fill="${INK}"/>`;
       return arrow(v.x, v.y + 22) + text(v.x, v.y + 43, v.label, { anchor: 'middle', size: 12, weight: 500, fill: v.broken ? '#b3261e' : INK });
-    case 'seq': return rect(v.x - 15, v.y + 5, 30, 30, { sw: 1.6, dash: '4 3', rx: 4 }) + text(v.x, v.y + 26, 'X', { anchor: 'middle', size: 14, fill: GREY, weight: 600 });
+    case 'seq': return v.through ? '' : rect(v.x - 15, v.y + 5, 30, 30, { sw: 1.6, dash: '4 3', rx: 4 }) + text(v.x, v.y + 26, 'X', { anchor: 'middle', size: 14, fill: GREY, weight: 600 });
     case 'bar': return v.ys.map((y) => line(v.x1, y, v.x2, y, 1.9)).join('');
   }
 }

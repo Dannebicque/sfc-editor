@@ -19,7 +19,8 @@ export interface JumpView extends BoxBase { kind: 'jump'; label: string; broken:
 /** Barre d'un lien : une ligne pour un lien OU, deux pour un lien ET. `open` : lien sans séquence amont (divergence) ou aval (convergence). */
 export interface BarView { kind: 'bar'; id: string; link: 'div' | 'conv'; op: 'or' | 'and'; open: boolean; ys: number[]; x1: number; x2: number }
 /** Emplacement « X » d'une séquence vide. */
-export interface PlaceholderView extends BoxBase { kind: 'seq' }
+/** `through` : branche vide qui relie directement une barre de divergence à une barre de convergence (dessinée comme un simple trait). */
+export interface PlaceholderView extends BoxBase { kind: 'seq'; through?: boolean }
 export type View = StepView | TransView | JumpView | BarView | PlaceholderView;
 /** Point d'ancrage du curseur : position de l'élément et de l'emplacement d'insertion (slot). */
 export interface Focus {
@@ -430,7 +431,10 @@ export function layoutGrafcet(g: Grafcet, tw: TextWidth): Layout {
     let y = topOf(s);
     const j = jumpOf.get(s.id);
     if (!s.items.length && !j) {
-      views.push({ kind: 'seq', id: s.id, x: cx, y, l: m.l, r: m.r, h: m.h });
+      const su = ix.startUse.get(s.id), eu = ix.endUse.get(s.id);
+      const through = !!su && su.role === 'child' && !!eu && 'link' in eu && eu.role === 'node';
+      if (through) L(cx, y, cx, y + m.h);
+      views.push({ kind: 'seq', id: s.id, x: cx, y, l: m.l, r: m.r, h: m.h, ...(through ? { through: true } : {}) });
       focus.push({ id: s.id, x: cx, y: y + 20, slot: { x: cx, y: y + 20 }, slotBefore: null });
     }
     for (const it of s.items) { drawNode(it, cx, y); y += mNode(it).h; }

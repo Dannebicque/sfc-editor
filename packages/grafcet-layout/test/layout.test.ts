@@ -289,4 +289,16 @@ describe('renvoi entrant', () => {
     const v = stepView('a', 'a');
     expect(v.arrX).toBe(v.x);
   });
+
+  it('une branche vide entre une divergence OU et une convergence ET est un simple trait (pas de « X »)', () => {
+    const g = G(
+      [['q5', [S('s13', '13', true)]], ['q1', [T('t1', 1)]], ['q2', []], ['q3', [S('s12', '12')]], ['q4', [T('t2', 2)]]],
+      [{ id: 'l1', kind: 'div', op: 'or', base: 'q5', nodes: ['q1', 'q2'] }, { id: 'l2', kind: 'conv', op: 'and', base: 'q4', nodes: ['q2', 'q3'] }],
+    );
+    const L = finite(g);
+    const hole = L.views.find((v) => v.kind === 'seq')!;
+    expect(hole.kind === 'seq' && hole.through).toBe(true);
+    expect(renderSvg(L).svg).not.toContain('>X<');
+    expect(overlaps(g)).toEqual([]);
+  });
 });
