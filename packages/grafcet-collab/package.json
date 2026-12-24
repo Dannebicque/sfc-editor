@@ -13,12 +13,12 @@
   },
   "dependencies": {
     "@grafcet/core": "workspace:*",
-    "lib0": "^0.2.120",
+    "lib0": "^0.2.121",
     "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "license": "MPL-2.0"
 }
