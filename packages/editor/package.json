@@ -19,21 +19,21 @@
     "@grafcet/layout": "workspace:*",
     "@grafcet/simulation": "workspace:*",
     "@vue/devtools-api": "^8.2.1",
-    "lib0": "^0.2.120",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.13",
-    "vue-i18n": "^11.1.0",
+    "lib0": "^0.2.121",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.5.2",
     "y-indexeddb": "^9.0.12",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@vue/test-utils": "^2.4.6",
-    "fake-indexeddb": "^6.2.8",
+    "@vue/test-utils": "^2.6.0",
+    "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
-    "vitest": "^5.1.0",
-    "vue-tsc": "^3.0.0"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4"
   },
   "license": "MPL-2.0"
 }
